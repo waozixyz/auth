@@ -11,6 +11,14 @@
       "url": "https://github.com/libsndfile/libsamplerate.git"
     },
     {
+      "commit": "9cc6872f75447c3a24c16764f9829d0f58751cb0",
+      "dependencies": {},
+      "id": "p1007dc6cf1299f68",
+      "name": "mingcute",
+      "ref": "9cc6872f75447c3a24c16764f9829d0f58751cb0",
+      "url": "https://git.waozi.xyz/kryonlabs/mingcute.git"
+    },
+    {
       "commit": "829a65d769d935c4852f8159e964312c0957260a",
       "dependencies": {},
       "id": "p16cd0434af3dff7b",
@@ -56,6 +64,14 @@
       "url": "https://github.com/AOMediaCodec/libavif.git"
     },
     {
+      "commit": "944826f70779a6b6cd53f6b06a75b36f4d8a2558",
+      "dependencies": {},
+      "id": "p5a3dad3b49e1d33d",
+      "name": "crypto",
+      "ref": "944826f70779a6b6cd53f6b06a75b36f4d8a2558",
+      "url": "https://git.waozi.xyz/ziranlang/crypto.git"
+    },
+    {
       "commit": "bd278217e2bac754d868b3d6502eac4257658d4b",
       "dependencies": {"dav1d": "pb24767b9eb34d961", "image_codec": "p69c0e968ae5735d9", "libaom": "p74ab3cb6eb3b86fa"},
       "dependency_refs": {"dav1d": "54706fc6bc0cdecab7e9593974a4039cc038fca7", "image_codec": "360553150917f352e49e1beb78917370792ccaef", "libaom": "b141d9c45db236335351c8a4b2a14b3ade27c937"},
@@ -80,6 +96,15 @@
       "ref": "b141d9c45db236335351c8a4b2a14b3ade27c937",
       "source": true,
       "url": "https://aomedia.googlesource.com/aom"
+    },
+    {
+      "commit": "3f72441949d4e16094834fa9220e5d7fa77a0ac0",
+      "dependencies": {"audio": "pb46a53117b2530ce", "avif": "p274c2dd6d03a7c0c", "image_codec": "p69c0e968ae5735d9", "libaom": "p74ab3cb6eb3b86fa", "libavif": "p57c0272208aae8db", "libwebp": "p3b3c785a0e17e605", "raylib": "pcc7aa76725f2fb2f", "sdl3": "p16cd0434af3dff7b", "webp": "p2af20e0c835b1c63"},
+      "dependency_refs": {"audio": "ce5837f80e8ce6cb8d2d9f77915095d764da3485", "avif": "f26a552247e2cd367fd33def6860d903cac6ab8a", "image_codec": "360553150917f352e49e1beb78917370792ccaef", "libaom": "b141d9c45db236335351c8a4b2a14b3ade27c937", "libavif": "1aadfad932c98c069a1204261b1856f81f3bc199", "libwebp": "1844042d1ca751e62e61df7617dba19c98588339", "raylib": "fafa2cea97d0cb379d832086ba45a989fa6f9c8e", "sdl3": "829a65d769d935c4852f8159e964312c0957260a", "webp": "ec6ed304767e10c125ab2820f3b01d6fd773e147"},
+      "id": "pa684ad0415354377",
+      "name": "kryon",
+      "ref": "3f72441949d4e16094834fa9220e5d7fa77a0ac0",
+      "url": "https://git.waozi.xyz/kryonlabs/kryon.git"
     },
     {
       "commit": "54706fc6bc0cdecab7e9593974a4039cc038fca7",
@@ -109,14 +134,6 @@
       "url": "https://github.com/mackron/dr_libs.git"
     },
     {
-      "commit": "944826f70779a6b6cd53f6b06a75b36f4d8a2558",
-      "dependencies": {},
-      "id": "pc23fbf455e97614d",
-      "name": "crypto",
-      "ref": "master",
-      "url": "https://github.com/ziranlang/crypto.git"
-    },
-    {
       "commit": "fafa2cea97d0cb379d832086ba45a989fa6f9c8e",
       "dependencies": {},
       "id": "pcc7aa76725f2fb2f",
@@ -124,14 +141,6 @@
       "ref": "fafa2cea97d0cb379d832086ba45a989fa6f9c8e",
       "source": true,
       "url": "https://github.com/raysan5/raylib.git"
-    },
-    {
-      "commit": "9cc6872f75447c3a24c16764f9829d0f58751cb0",
-      "dependencies": {},
-      "id": "pe1027b9d16704793",
-      "name": "mingcute",
-      "ref": "master",
-      "url": "https://github.com/kryonlabs/mingcute.git"
     },
     {
       "commit": "ddbe48383984d56acd9e1ab6a090c54ca6b735a6",
@@ -150,25 +159,16 @@
       "ref": "9600522de53973336fa033a289858a4354cbb04c",
       "source": true,
       "url": "https://github.com/nothings/stb.git"
-    },
-    {
-      "commit": "3f72441949d4e16094834fa9220e5d7fa77a0ac0",
-      "dependencies": {"audio": "pb46a53117b2530ce", "avif": "p274c2dd6d03a7c0c", "image_codec": "p69c0e968ae5735d9", "libaom": "p74ab3cb6eb3b86fa", "libavif": "p57c0272208aae8db", "libwebp": "p3b3c785a0e17e605", "raylib": "pcc7aa76725f2fb2f", "sdl3": "p16cd0434af3dff7b", "webp": "p2af20e0c835b1c63"},
-      "dependency_refs": {"audio": "ce5837f80e8ce6cb8d2d9f77915095d764da3485", "avif": "f26a552247e2cd367fd33def6860d903cac6ab8a", "image_codec": "360553150917f352e49e1beb78917370792ccaef", "libaom": "b141d9c45db236335351c8a4b2a14b3ade27c937", "libavif": "1aadfad932c98c069a1204261b1856f81f3bc199", "libwebp": "1844042d1ca751e62e61df7617dba19c98588339", "raylib": "fafa2cea97d0cb379d832086ba45a989fa6f9c8e", "sdl3": "829a65d769d935c4852f8159e964312c0957260a", "webp": "ec6ed304767e10c125ab2820f3b01d6fd773e147"},
-      "id": "peb1e86e2b07f33bb",
-      "name": "kryon",
-      "ref": "3f72441949d4e16094834fa9220e5d7fa77a0ac0",
-      "url": "https://github.com/kryonlabs/kryon.git"
     }
   ],
   "root": {
-    "dependencies": {"crypto": "pc23fbf455e97614d", "kryon": "peb1e86e2b07f33bb", "mingcute": "pe1027b9d16704793"},
-    "dependency_refs": {"crypto": "master", "kryon": "3f72441949d4e16094834fa9220e5d7fa77a0ac0", "mingcute": "master"},
+    "dependencies": {"crypto": "p5a3dad3b49e1d33d", "kryon": "pa684ad0415354377", "mingcute": "p1007dc6cf1299f68"},
+    "dependency_refs": {"crypto": "944826f70779a6b6cd53f6b06a75b36f4d8a2558", "kryon": "3f72441949d4e16094834fa9220e5d7fa77a0ac0", "mingcute": "9cc6872f75447c3a24c16764f9829d0f58751cb0"},
     "name": "auth"
   },
   "toolchain": {
-    "commit": "e0367fa9c5731dcf9bb84ed7f3d294570d8c0bda",
-    "ref": "e0367fa9c5731dcf9bb84ed7f3d294570d8c0bda",
-    "url": "https://github.com/ziranlang/ziran.git"
+    "commit": "5db3d3c39425d5dfe4bfe4a84e6f6e2e5a810ad0",
+    "ref": "5db3d3c39425d5dfe4bfe4a84e6f6e2e5a810ad0",
+    "url": "https://git.waozi.xyz/ziranlang/ziran.git"
   }
 }
