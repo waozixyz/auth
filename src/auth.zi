@@ -14,6 +14,8 @@ Button :: #import "kryon/button";
 #import "kryon/tree"
 #import "std/text_buffer"
 #import "std/number_text"
+#import "std/text"
+#import "std/text_tools"
 #import "kryon/app_context"
 #import "kryon/app_protocol"
 #import "totp"
@@ -26,6 +28,9 @@ LIST_LIMIT :: 65536
 // Copied codes clear from the clipboard after this many seconds.
 CODE_CLEAR_SECONDS :: 30
 COPY_TOAST_SECONDS :: 2.0
+USAGE_HALF_LIFE :: 2592000
+COPY_WEIGHT :: 1000000
+USAGE_MAX :: 1000000000000
 
 VIEW_LIST :: 0
 VIEW_ADD :: 1
@@ -36,6 +41,7 @@ FIELD_ISSUER :: 2
 FIELD_NAME :: 3
 FIELD_SECRET :: 4
 FIELD_SITES :: 5
+FIELD_SEARCH :: 6
 
 FieldState :: struct {
     cursor: s32
@@ -49,8 +55,15 @@ CachedCode :: struct {
     next: [12]u8
 }
 
+CopyUsage :: struct {
+    count: s64
+    last: s64
+    weight: s64
+}
+
 accounts: [ACCOUNT_LIMIT]Account;
 codes: [ACCOUNT_LIMIT]CachedCode;
+usage: [ACCOUNT_LIMIT]CopyUsage;
 // Each account's record id, and whether its record is written.
 record_ids: [ACCOUNT_LIMIT][33]u8;
 recorded: [ACCOUNT_LIMIT]bool;
@@ -60,7 +73,8 @@ account_count: s32;
 loaded: bool;
 view: s32;
 focused: s32;
-fields: [6]FieldState;
+fields: [7]FieldState;
+search: [256]u8;
 // A whole export fits: Aegis's JSON is about 250 bytes per account.
 links: [65536]u8;
 issuer: [64]u8;
@@ -74,6 +88,7 @@ editing: s32 = -1;
 remove_pending: bool;
 list_scroll: s32;
 copy_toast_until: float64;
+usage_save_failed: bool;
 store: [LIST_LIMIT]u8;
 session: Session;
 
@@ -159,6 +174,102 @@ LoadAccounts :: () {
         }
         at += 1
     }
+    LoadUsage()
+}
+
+// Usage stays in this app's private local store, keyed by the stable record
+// id. Syncing or renaming an account cannot attach its history to another one.
+LoadUsage :: () {
+    usage = .{}
+    length := ReadStore("copy-usage.txt", store[:])
+    if length <= 0 { return }
+    lines := TextLines(TextView(store[0:length]))
+    for line: lines {
+        parts := TextSplit(line, " ")
+        if parts.count != 4 { continue }
+        count, count_bytes := IntegerPrefix(parts[1])
+        last, last_bytes := IntegerPrefix(parts[2])
+        weight, weight_bytes := IntegerPrefix(parts[3])
+        if count_bytes != parts[1].count || last_bytes != parts[2].count || weight_bytes != parts[3].count ||
+        count <= 0 || count > USAGE_MAX || last < 0 || last > USAGE_MAX || weight < 0 || weight > USAGE_MAX {
+            continue
+        }
+        for index: 0..account_count - 1 {
+            if parts[0] == TextUntilNul(record_ids[index][:]) {
+                usage[index] = CopyUsage.{count, last, weight}
+            }
+        }
+    }
+    Clear(store[:])
+}
+
+SaveUsage :: () -> bool {
+    output: Vec(u8)
+    for index: 0..account_count - 1 {
+        if usage[index].count > 0 && record_ids[index][0] != cast(u8)0 {
+            BuilderPrint(*output, "% % % %\n", TextUntilNul(record_ids[index][:]),
+                usage[index].count, usage[index].last, usage[index].weight)
+        }
+    }
+    return WriteStore("copy-usage.txt", BuilderFinish(output))
+}
+
+// Smooth decay between monthly halvings. Integer fixed-point weights keep
+// the portable bundle and stored history deterministic, without float parsing.
+UsageWeight :: (value: CopyUsage, now: s64) -> s64 {
+    age := ifx now > value.last then now - value.last else 0
+    weight := value.weight
+    while age >= USAGE_HALF_LIFE && weight > 0 {
+        weight /= 2
+        age -= USAGE_HALF_LIFE
+    }
+    if weight == 0 { return 0 }
+    return weight * USAGE_HALF_LIFE / (USAGE_HALF_LIFE + age)
+}
+
+RecordCopy :: (index: s32, now: s64) {
+    weight := UsageWeight(usage[index], now)
+    usage[index].weight = ifx weight > USAGE_MAX - COPY_WEIGHT then USAGE_MAX else weight + COPY_WEIGHT
+    if usage[index].count < USAGE_MAX { usage[index].count += 1 }
+    usage[index].last = ifx now > 0 then now else 0
+    usage_save_failed = !SaveUsage()
+}
+
+MatchesSearch :: (index: s32) -> bool {
+    if search[0] == cast(u8)0 { return true }
+    account := *accounts[index]
+    terms := TextSplit(TextTrim(TextUntilNul(search[:])), " ")
+    for term: terms {
+        if !ContainsFoldASCII(TextUntilNul(account.issuer[:]), term) &&
+        !ContainsFoldASCII(TextUntilNul(account.name[:]), term) &&
+        !ContainsFoldASCII(TextUntilNul(account.sites[:]), term) { return false }
+    }
+    return true
+}
+
+// Sort an index list, never the accounts: card actions and edits keep their
+// identities even when filtering, copying or incoming sync changes the order.
+RankedAccounts :: (output: []s32, now: s64) -> s32 {
+    count: s32 = 0
+    for index: 0..account_count - 1 {
+        if !MatchesSearch(cast(s32)index) { continue }
+        at := count
+        score := UsageWeight(usage[index], now)
+        while at > 0 {
+            previous := output[at - 1]
+            previous_score := UsageWeight(usage[previous], now)
+            if score < previous_score { break }
+            if score == previous_score {
+                if usage[index].last < usage[previous].last { break }
+                if usage[index].last == usage[previous].last && usage[index].count <= usage[previous].count { break }
+            }
+            output[at] = previous
+            at -= 1
+        }
+        output[at] = cast(s32)index
+        count += 1
+    }
+    return count
 }
 
 // The same secret gives the same codes, whatever the account is called.
@@ -191,6 +302,7 @@ AddExport :: (text: string, report: bool) -> s32 {
             codes[account_count] = CachedCode.{.step = -1}
             record_ids[account_count][0] = cast(u8)0
             recorded[account_count] = false
+            usage[account_count] = CopyUsage.{}
             account_count += 1
             added += 1
         }
@@ -237,6 +349,7 @@ AddManual :: () -> bool {
     codes[account_count] = CachedCode.{.step = -1}
     record_ids[account_count][0] = cast(u8)0
     recorded[account_count] = false
+    usage[account_count] = CopyUsage.{}
     account_count += 1
     account = Account.{}
     return true
@@ -276,6 +389,7 @@ RemoveAccount :: (index: s32) -> bool {
         codes[position] = codes[position + 1]
         record_ids[position] = record_ids[position + 1]
         recorded[position] = recorded[position + 1]
+        usage[position] = usage[position + 1]
         position += 1
     }
     account_count -= 1
@@ -283,6 +397,8 @@ RemoveAccount :: (index: s32) -> bool {
     codes[account_count] = CachedCode.{}
     record_ids[account_count][0] = cast(u8)0
     recorded[account_count] = false
+    usage[account_count] = CopyUsage.{}
+    unused SaveUsage()
     return true
 }
 
@@ -401,6 +517,7 @@ Field :: (id: s32, label: string, placeholder: string, buffer: []u8, bounds: Rec
         edit = result.edit
     }
     ApplyEdit(buffer, edit)
+    if id == FIELD_SEARCH && edit.changed { list_scroll = 0 }
 }
 
 // Opens an account's name, websites and Remove.
@@ -465,6 +582,7 @@ DrawRow :: (index: s32, x: float32, y: float32, inner: float32, row: float32) {
             .bounds = Rectangle.{x, y, inner, row - 8.0}, .label = "Copy current code", .invisible = true}) != 0 &&
     ClipboardCopy(code, CODE_CLEAR_SECONDS) {
         copy_toast_until = now + COPY_TOAST_SECONDS
+        RecordCopy(index, cast(s64)now)
     }
     Label(cast(u64)(8000 + index), current, code_bounds, 24)
     preview := Rectangle.{x + 20.0 + code_width, y + 72.0, inner - 40.0 - code_width, 16.0}
@@ -489,11 +607,13 @@ DrawCopyToast :: (area: Rectangle, width: float32) {
         copy_toast_until = 0.0
         return
     }
-    toast_width := ifx width < 218.0 then width else 218.0
+    wanted: float32 = ifx usage_save_failed then 350.0 else 218.0
+    toast_width := ifx width < wanted then width else wanted
     bounds := Rectangle.{area.x + (area.width - toast_width) * 0.5, area.y + area.height - 56.0, toast_width, 40.0}
     fill := ifx AppDark() then Color.{50, 47, 57, 255} else Color.{230, 223, 241, 255}
     Box.Draw(session, Box.Props.{.key = cast(u64)50, .bounds = bounds, .fill = fill, .radius = 14.0})
-    Text.Draw(session, Text.Props.{.key = cast(u64)51, .bounds = bounds, .text = "Copied to clipboard",
+    Text.Draw(session, Text.Props.{.key = cast(u64)51, .bounds = bounds,
+            .text = ifx usage_save_failed then "Copied; could not save usage history" else "Copied to clipboard",
             .size = 14, .align = TextAlign.TextAlignCenter, .vertical_align = TextAlign.TextAlignCenter})
 }
 
@@ -506,21 +626,25 @@ ListView :: (area: Rectangle, left: float32, width: float32) {
     }
     top := area.y + 64.0
     height := area.height - 72.0
+    order: [ACCOUNT_LIMIT]s32
+    count := RankedAccounts(order[:], cast(s64)AppNow())
     if account_count == 0 {
         Label(cast(u64)11, "No accounts yet. Add one with its otpauth link or secret key.",
             Rectangle.{left, top, width, 24.0}, 14)
+    } else if count == 0 {
+        Label(cast(u64)11, "No matching accounts", Rectangle.{left, top, width, 24.0}, 14)
     }
     row: float32 = 136.0
     scroll := Scroll.Draw(session, Scroll.Props.{.key = cast(u64)12, .bounds = Rectangle.{left, top, width, height},
-            .content_height = cast(s32)(cast(float32)account_count * row), .scroll_offset = list_scroll,
+            .content_height = cast(s32)(cast(float32)count * row), .scroll_offset = list_scroll,
             .scale = 1.0})
     list_scroll = scroll.scroll_offset
     if scroll.opened {
         x := scroll.content.x
         inner := scroll.content.width - 10.0
         index: s32 = 0
-        while index < account_count && view == VIEW_LIST {
-            DrawRow(index, x, scroll.content.y + cast(float32)index * row, inner, row)
+        while index < count && view == VIEW_LIST {
+            DrawRow(order[index], x, scroll.content.y + cast(float32)index * row, inner, row)
             index += 1
         }
         End(session)
@@ -639,6 +763,29 @@ EditView :: (area: Rectangle, left: float32, width: float32) {
 Draw :: () {
     session = AppSession()
     area := AppBounds()
+    header := Rectangle.{area.x + 16.0, area.y + 8.0, area.width - 32.0, 40.0}
+    #if #defined(WERK_APP) {
+        // Werkzeug gives Auth the full viewport; its Back button owns the
+        // first 56 pixels of the header. Auth owns the remaining title area.
+        header.x = area.x + 56.0
+        header.width = area.width - 72.0
+    }
+    area.y += 56.0
+    area.height -= 56.0
+    if view == VIEW_LIST {
+        if search[0] != cast(u8)0 {
+            clear := Rectangle.{header.x + header.width - 56.0, header.y, 56.0, 40.0}
+            header.width -= 64.0
+            if Action(13, "Clear", clear, false) {
+                Clear(search[:])
+                fields[FIELD_SEARCH] = FieldState.{}
+                list_scroll = 0
+            }
+        }
+        Field(FIELD_SEARCH, "Search accounts", "Search accounts", search[:], header, false)
+    } else {
+        Label(cast(u64)14, ifx view == VIEW_ADD then "Add account" else "Edit account", header, 20)
+    }
     width := area.width - 32.0
     if width > 520.0 {
         width = 520.0

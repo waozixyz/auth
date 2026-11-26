@@ -8,6 +8,11 @@ JSON) and the Auth app's screens for Kryon. The hashes come from
 
 Werkzeug packs the Auth app and its `werk auth` command from this package.
 
+Search accounts by service, account name or website. Accounts are ranked by
+successful copies with a weight that roughly halves every 30 days, then by
+last copy time and total copies. Copy history is private to this device and
+survives reopening; account edits and sync preserve it through the record id.
+
     make test    # RFC vectors and exports
     make app     # build/auth.zx
 

@@ -15,6 +15,18 @@ clear_seconds: s32;
 next: [16]u8;
 clipboard_available: bool = true;
 copy_toast: [32]u8;
+usage_store: [16384]u8;
+#program_export
+WriteStoreHost :: (name: string, value: string) -> bool {
+    unused CopyCString(value, usage_store[:])
+    return true
+}
+#program_export
+ReadStoreHost :: (name: string, output: []u8) -> s32 {
+    value := TextUntilNul(usage_store[:])
+    unused CopyCString(value, output)
+    return cast(s32)value.count
+}
 #program_export
 ButtonHostedHost :: (session: Session, props: Button.Props) -> s32 {
     if button_count < 2 { buttons[button_count] = props; button_count += 1 }

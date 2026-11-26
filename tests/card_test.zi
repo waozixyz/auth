@@ -80,5 +80,30 @@ Run :: () -> s32 {
     Auth.Code(0, 120) != "37359152" {
         return 6
     }
+    // Recent repeated copies outrank old habits and survive reopening.
+    Auth.account_count = 3
+    Auth.accounts[1] = account
+    Auth.accounts[2] = account
+    unused CopyLimited("fixture", Auth.record_ids[0][:])
+    unused CopyLimited("second", Auth.record_ids[1][:])
+    unused CopyLimited("third", Auth.record_ids[2][:])
+    unused CopyLimited("GitHub", Auth.accounts[1].issuer[:])
+    unused CopyLimited("alice@example.com", Auth.accounts[1].name[:])
+    unused CopyLimited("github.com", Auth.accounts[1].sites[:])
+    now: s64 = 2000000000
+    Auth.usage = .{}
+    Auth.usage[0] = Auth.CopyUsage.{100, now - 12 * Auth.USAGE_HALF_LIFE, 100 * Auth.COPY_WEIGHT}
+    Auth.RecordCopy(1, now - 1)
+    Auth.RecordCopy(1, now)
+    Auth.LoadUsage()
+    if Auth.usage[1].count != 2 || Auth.usage[1].last != now { return 16 }
+    order: [Auth.ACCOUNT_LIMIT]s32
+    if Auth.RankedAccounts(order[:], now) != 3 || order[0] != 1 || order[1] != 0 || order[2] != 2 { return 17 }
+    unused CopyLimited("GITHUB ALICE", Auth.search[:])
+    if Auth.RankedAccounts(order[:], now) != 1 || order[0] != 1 { return 18 }
+    unused CopyLimited("github.com", Auth.search[:])
+    if !Auth.MatchesSearch(1) { return 19 }
+    unused CopyLimited("missing", Auth.search[:])
+    if Auth.RankedAccounts(order[:], now) != 0 { return 20 }
     return 0
 }
