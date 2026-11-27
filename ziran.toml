@@ -6,11 +6,11 @@ module_roots = ["src", "tests"]
 
 [toolchain]
 git = "https://git.waozi.xyz/ziranlang/ziran.git"
-ref = "5db3d3c39425d5dfe4bfe4a84e6f6e2e5a810ad0"
+ref = "bb0323cef6c7b144eeea5ad1670ccf7a3fbde253"
 
 [dependencies.kryon]
 git = "https://git.waozi.xyz/kryonlabs/kryon.git"
-ref = "3f72441949d4e16094834fa9220e5d7fa77a0ac0"
+ref = "3fc33496121382cc31a53a8c3178e0f2c90977fb"
 
 [dependencies.mingcute]
 git = "https://git.waozi.xyz/kryonlabs/mingcute.git"
@@ -18,7 +18,7 @@ ref = "9cc6872f75447c3a24c16764f9829d0f58751cb0"
 
 [dependencies.crypto]
 git = "https://git.waozi.xyz/ziranlang/crypto.git"
-ref = "944826f70779a6b6cd53f6b06a75b36f4d8a2558"
+ref = "b650c1444b99a672d78b5c1a54f7026b345c1dfe"
 
 [exports]
 auth = "src/auth.zi"
