@@ -16,5 +16,7 @@ survives reopening; account edits and sync preserve it through the record id.
     make test    # RFC vectors and exports
     make app     # build/auth.zx
 
-Modules: `auth` (the app), `totp` (codes, Base32 and links) and `exports`
-(authenticator exports).
+`src/auth_app.zi` is the hosted bundle entry and exports `AuthMain`. Screen
+composition lives in `src/auth_view.tsx`. Package imports `auth`, `totp` and
+`exports` provide the app actions, code and link handling, and authenticator
+export parsing in Ziran.

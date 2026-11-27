@@ -1,27 +1,14 @@
 TextField :: #import "kryon/text_field";
-Scroll :: #import "kryon/scroll";
-Box :: #import "kryon/box";
-Text :: #import "kryon/text";
-Button :: #import "kryon/button";
 // Auth: two-factor sign-in codes. Each account is a synced record holding
 // its otpauth link, so it follows the owner's Werkzeug account to their
 // other devices; secrets are never shown again after adding.
-#import "kryon/session"
-#import "kryon/geometry"
-#import "kryon/drawing_props"
-#import "kryon/text_align"
-#import "kryon/control_props"
-#import "kryon/tree"
 #import "std/text_buffer"
 #import "std/number_text"
 #import "std/text"
 #import "std/text_tools"
 #import "kryon/app_context"
-#import "kryon/app_protocol"
 #import "totp"
 #import "exports"
-Icon :: #import "mingcute/mingcute_regular_shield";
-Edit :: #import "mingcute/mingcute_regular_edit_2";
 
 ACCOUNT_LIMIT :: 128
 LIST_LIMIT :: 65536
@@ -90,7 +77,6 @@ list_scroll: s32;
 copy_toast_until: float64;
 usage_save_failed: bool;
 store: [LIST_LIMIT]u8;
-session: Session;
 
 SetStatus :: (text: string) {
     unused CopyLimited(text, status[:])
@@ -245,6 +231,10 @@ MatchesSearch :: (index: s32) -> bool {
         !ContainsFoldASCII(TextUntilNul(account.sites[:]), term) { return false }
     }
     return true
+}
+
+AccountOrder :: struct {
+    indices: [ACCOUNT_LIMIT]s32
 }
 
 // Sort an index list, never the accounts: card actions and edits keep their
@@ -432,21 +422,6 @@ GroupedCode :: (code: string, output: []u8) -> string {
     return TextView(output[0:used])
 }
 
-Label :: (key: u64, text: string, bounds: Rectangle, font: s32) {
-    Text.Draw(session, Text.Props.{.key = key, .bounds = bounds, .text = text, .size = font,
-            .wrap = Text.Wrap.TextWrapEllipsis})
-}
-
-Action :: (id: s32, label: string, bounds: Rectangle, accent: bool) -> bool {
-    props := Button.Props.{.key = cast(u64)id, .id = id, .bounds = bounds, .label = label,
-        .tone = ButtonTone.ButtonToneNeutral, .emphasis = ButtonEmphasis.ButtonEmphasisSoft}
-    if accent {
-        props.tone = ButtonTone.ButtonToneAccent
-        props.emphasis = ButtonEmphasis.ButtonEmphasisFilled
-    }
-    return Button.Draw(session, props) != 0
-}
-
 ApplyEdit :: (buffer: []u8, edit: TextField.Edit) {
     if !edit.changed {
         return
@@ -489,47 +464,30 @@ ApplyEdit :: (buffer: []u8, edit: TextField.Edit) {
     }
 }
 
-Field :: (id: s32, label: string, placeholder: string, buffer: []u8, bounds: Rectangle, secure: bool) {
-    state := *fields[id]
-    // The field edits a copy, so its result never borrows the live buffer;
-    // the copy is wiped once the field's views are gone.
-    snapshot: [256]u8
-    {
-        position: s64 = 0
-        while position < buffer.count && position < 255 {
-            snapshot[position] = buffer[position]
-            if buffer[position] == cast(u8)0 {
-                break
-            }
-            position += 1
-        }
-        snapshot[position] = cast(u8)0
-        props := TextField.Props.{.key = cast(u64)(500 + id), .focus_id = 500 + id, .bounds = bounds,
-            .label = label, .placeholder = placeholder, .value = TextUntilNul(snapshot[:]),
-            .cursor = state.cursor, .anchor = state.anchor, .scroll_x = state.scroll_x,
-            .focused = focused == id, .max_bytes = cast(s32)buffer.count - 1,
-            .max_codepoints = cast(s32)buffer.count - 1, .secure = secure}
-        // A secret shows as dots once typed; an empty field shows its hint.
-        if secure && buffer[0] != cast(u8)0 {
-            props.display_value = "••••••••"
-        }
-        if focused == id {
-            props.input = AppFieldInput()
-        }
-        result := TextField.Draw(session, props)
-        state.cursor = result.cursor
-        state.anchor = result.anchor
-        state.scroll_x = result.scroll_x
-        if result.focused {
-            focused = id
-        } else if focused == id {
-            focused = 0
-        }
-        ApplyEdit(buffer, result.edit)
-        if id == FIELD_SEARCH && result.edit.changed { list_scroll = 0 }
+FieldSnapshot :: struct {
+    bytes: [256]u8
+}
+
+// Draw against a copy so the edit result never borrows the live form buffer.
+SnapshotField :: (buffer: []u8, snapshot: []u8) {
+    position: s64 = 0
+    while position < buffer.count && position < 255 && buffer[position] != cast(u8)0 {
+        snapshot[position] = buffer[position]
+        position += 1
     }
-    for wipe: 0..255 {
-        snapshot[wipe] = cast(u8)0
+    snapshot[position] = cast(u8)0
+}
+
+ApplyFieldResult :: (id: s32, buffer: []u8, result: TextField.Result) {
+    fields[id] = FieldState.{result.cursor, result.anchor, result.scroll_x}
+    if result.focused {
+        focused = id
+    } else if focused == id {
+        focused = 0
+    }
+    ApplyEdit(buffer, result.edit)
+    if id == FIELD_SEARCH && result.edit.changed {
+        list_scroll = 0
     }
 }
 
@@ -559,161 +517,35 @@ CloseEdit :: () {
     view = VIEW_LIST
 }
 
-// Ente-style card: countdown line, service/account, current and next codes.
-DrawRow :: (index: s32, x: float32, y: float32, inner: float32, row: float32) {
-    account := *accounts[index]
-    now := AppNow()
-    period := cast(float64)account.period
-    step := cast(s64)now / cast(s64)account.period
-    remaining := period - (now - cast(float64)step * period)
-    fraction := cast(float32)(remaining / period)
-    surface := ifx AppDark() then Color.{28, 28, 28, 255} else Color.{242, 240, 245, 255}
-    progress := ifx fraction > 0.5 then Color.{159, 53, 232, 255} else Color.{238, 145, 48, 255}
-    Box.Draw(session, Box.Props.{.key = cast(u64)(1000 + index), .bounds = Rectangle.{x, y, inner, row - 8.0},
-            .fill = surface, .radius = 4.0})
-    Box.Draw(session, Box.Props.{.key = cast(u64)(7000 + index),
-            .bounds = Rectangle.{x, y, inner * fraction, 3.0}, .fill = progress})
-    title := TextUntilNul(account.issuer[:])
-    subtitle := TextUntilNul(account.name[:])
-    if title == "" {
-        title = subtitle
-        subtitle = ""
-    }
-    text_width := inner - 64.0
-    Label(cast(u64)(2000 + index), title, Rectangle.{x + 20.0, y + 14.0, text_width, 22.0}, 16)
-    Text.Draw(session, Text.Props.{.key = cast(u64)(3000 + index), .text = subtitle,
-            .bounds = Rectangle.{x + 20.0, y + 38.0, text_width, 18.0}, .size = 12,
-            .disabled = true, .wrap = Text.Wrap.TextWrapEllipsis})
-    code := Code(index, cast(s64)now)
-    current_text: [16]u8
-    next_text: [16]u8
-    current := GroupedCode(code, current_text[:])
-    next := GroupedCode(TextUntilNul(codes[index].next[:]), next_text[:])
-    code_width := (inner - 40.0) * 0.6
-    code_bounds := Rectangle.{x + 20.0, y + 70.0, code_width, 38.0}
-    if Button.Draw(session, Button.Props.{.key = cast(u64)(4000 + index), .id = 4000 + index,
-            .bounds = Rectangle.{x, y, inner, row - 8.0}, .label = "Copy current code", .invisible = true}) != 0 &&
-    ClipboardCopy(code, CODE_CLEAR_SECONDS) {
+CardCodes :: struct {
+    current: [16]u8
+    next: [16]u8
+}
+
+DisplayCodes :: (index: s32, now: s64) -> CardCodes {
+    display: CardCodes
+    unused GroupedCode(Code(index, now), display.current[:])
+    unused GroupedCode(TextUntilNul(codes[index].next[:]), display.next[:])
+    return display
+}
+
+CopyCode :: (index: s32, now: float64) {
+    if ClipboardCopy(Code(index, cast(s64)now), CODE_CLEAR_SECONDS) {
         copy_toast_until = now + COPY_TOAST_SECONDS
         RecordCopy(index, cast(s64)now)
     }
-    Label(cast(u64)(8000 + index), current, code_bounds, 24)
-    preview := Rectangle.{x + 20.0 + code_width, y + 72.0, inner - 40.0 - code_width, 16.0}
-    Text.Draw(session, Text.Props.{.key = cast(u64)(5000 + index), .text = "next", .bounds = preview,
-            .size = 12, .disabled = true, .align = TextAlign.TextAlignEnd})
-    preview.y += 18.0
-    preview.height = 20.0
-    Text.Draw(session, Text.Props.{.key = cast(u64)(9000 + index), .text = next, .bounds = preview,
-            .size = 14, .disabled = true, .align = TextAlign.TextAlignEnd})
-    edit := Button.Props.{.key = cast(u64)(6000 + index), .id = 6000 + index, .label = "Edit",
-        .bounds = Rectangle.{x + inner - 40.0, y + 10.0, 32.0, 32.0},
-        .icon_shape = Edit.Shape, .icon_only = true,
-        .tone = ButtonTone.ButtonToneNeutral, .emphasis = ButtonEmphasis.ButtonEmphasisGhost}
-    if Button.Draw(session, edit) != 0 {
-        OpenEdit(index)
-    }
 }
 
-DrawCopyToast :: (area: Rectangle, width: float32) {
-    now := AppNow()
-    if now >= copy_toast_until || now < copy_toast_until - COPY_TOAST_SECONDS {
-        copy_toast_until = 0.0
-        return
-    }
-    wanted: float32 = ifx usage_save_failed then 350.0 else 218.0
-    toast_width := ifx width < wanted then width else wanted
-    bounds := Rectangle.{area.x + (area.width - toast_width) * 0.5, area.y + area.height - 56.0, toast_width, 40.0}
-    fill := ifx AppDark() then Color.{50, 47, 57, 255} else Color.{230, 223, 241, 255}
-    Box.Draw(session, Box.Props.{.key = cast(u64)50, .bounds = bounds, .fill = fill, .radius = 14.0})
-    Text.Draw(session, Text.Props.{.key = cast(u64)51, .bounds = bounds,
-            .text = ifx usage_save_failed then "Copied; could not save usage history" else "Copied to clipboard",
-            .size = 14, .align = TextAlign.TextAlignCenter, .vertical_align = TextAlign.TextAlignCenter})
+OpenAdd :: () {
+    view = VIEW_ADD
+    focused = 0
+    SetStatus("")
 }
 
-ListView :: (area: Rectangle, left: float32, width: float32) {
-    if Action(10, "Add account", Rectangle.{left, area.y + 12.0, width, 40.0}, true) {
-        view = VIEW_ADD
-        focused = 0
-        SetStatus("")
-        return
-    }
-    top := area.y + 64.0
-    height := area.height - 72.0
-    order: [ACCOUNT_LIMIT]s32
-    count := RankedAccounts(order[:], cast(s64)AppNow())
-    if account_count == 0 {
-        Label(cast(u64)11, "No accounts yet. Add one with its otpauth link or secret key.",
-            Rectangle.{left, top, width, 24.0}, 14)
-    } else if count == 0 {
-        Label(cast(u64)11, "No matching accounts", Rectangle.{left, top, width, 24.0}, 14)
-    }
-    row: float32 = 136.0
-    scroll := Scroll.Draw(session, Scroll.Props.{.key = cast(u64)12, .bounds = Rectangle.{left, top, width, height},
-            .content_height = cast(s32)(cast(float32)count * row), .scroll_offset = list_scroll,
-            .scale = 1.0})
-    list_scroll = scroll.scroll_offset
-    if scroll.opened {
-        x := scroll.content.x
-        inner := scroll.content.width - 10.0
-        index: s32 = 0
-        while index < count && view == VIEW_LIST {
-            DrawRow(order[index], x, scroll.content.y + cast(float32)index * row, inner, row)
-            index += 1
-        }
-        End(session)
-    }
-}
-
-AddView :: (area: Rectangle, left: float32, width: float32) {
-    y := area.y + 12.0
-    Label(cast(u64)20, "Paste otpauth links or an authenticator export", Rectangle.{left, y, width, 20.0}, 14)
-    Field(FIELD_LINKS, "Links or export", "otpauth://totp/…", links[:], Rectangle.{left, y + 24.0, width, 40.0}, true)
-    y += 76.0
-    // The desktop can also read an export file or a picture of its QR code.
-    files := FileImportAvailable()
-    button := ifx files then (width - 8.0) / 2.0 else width
-    if Action(21, "Import", Rectangle.{left, y, button, 40.0}, true) {
-        ImportLinks()
-    }
-    if files && Action(25, "Import file", Rectangle.{left + button + 8.0, y, button, 40.0}, false) {
-        count := FileImport(links[:])
-        if count > 0 {
-            ImportLinks()
-        } else if count < 0 {
-            Clear(links[:])
-            SetStatus("That file is not an authenticator export or its QR code")
-        }
-    }
-    y += 64.0
-    Label(cast(u64)22, "Or enter the secret key", Rectangle.{left, y, width, 20.0}, 14)
-    y += 24.0
-    Field(FIELD_ISSUER, "Service", "Service, such as GitHub", issuer[:], Rectangle.{left, y, width, 40.0}, false)
-    y += 48.0
-    Field(FIELD_NAME, "Account", "Account name or email", name[:], Rectangle.{left, y, width, 40.0}, false)
-    y += 48.0
-    Field(FIELD_SECRET, "Secret key", "Secret key", secret[:], Rectangle.{left, y, width, 40.0}, true)
-    y += 56.0
-    half := (width - 8.0) / 2.0
-    if Action(23, "Add", Rectangle.{left, y, half, 40.0}, true) {
-        if AddManual() {
-            if SaveAccounts() {
-                SetStatus("Account added")
-            } else {
-                SetStatus("Could not save the accounts")
-            }
-            Clear(issuer[:])
-            Clear(name[:])
-            Clear(secret[:])
-            view = VIEW_LIST
-        }
-    }
-    if Action(24, "Cancel", Rectangle.{left + half + 8.0, y, half, 40.0}, false) {
-        Clear(links[:])
-        Clear(secret[:])
-        view = VIEW_LIST
-        SetStatus("")
-    }
-    Label(cast(u64)30, TextUntilNul(status[:]), Rectangle.{left, y + 48.0, width, 36.0}, 12)
+ClearSearch :: () {
+    Clear(search[:])
+    fields[FIELD_SEARCH] = FieldState.{}
+    list_scroll = 0
 }
 
 // Adds the accounts in the links field, then forgets the field.
@@ -729,41 +561,49 @@ ImportLinks :: () {
     }
 }
 
-EditView :: (area: Rectangle, left: float32, width: float32) {
-    y := area.y + 12.0
-    Field(FIELD_ISSUER, "Service", "Service, such as GitHub", issuer[:], Rectangle.{left, y, width, 40.0}, false)
-    y += 48.0
-    Field(FIELD_NAME, "Account", "Account name or email", name[:], Rectangle.{left, y, width, 40.0}, false)
-    y += 56.0
-    Label(cast(u64)40, "Websites where it signs in, such as github.com", Rectangle.{left, y, width, 20.0}, 14)
-    y += 24.0
-    Field(FIELD_SITES, "Websites", "github.com", sites[:], Rectangle.{left, y, width, 40.0}, false)
-    y += 56.0
-    Label(cast(u64)30, TextUntilNul(status[:]), Rectangle.{left, y + 44.0, width, 20.0}, 12)
-    half := (width - 8.0) / 2.0
-    if Action(41, "Save", Rectangle.{left, y, half, 40.0}, true) {
-        if SaveEdit() {
-            CloseEdit()
-            SetStatus("Account saved")
-        }
-        return
+ImportFile :: () {
+    count := FileImport(links[:])
+    if count > 0 {
+        ImportLinks()
+    } else if count < 0 {
+        Clear(links[:])
+        SetStatus("That file is not an authenticator export or its QR code")
     }
-    if Action(42, "Cancel", Rectangle.{left + half + 8.0, y, half, 40.0}, false) {
+}
+
+SubmitAdd :: () {
+    if !AddManual() { return }
+    if SaveAccounts() {
+        SetStatus("Account added")
+    } else {
+        SetStatus("Could not save the accounts")
+    }
+    Clear(issuer[:])
+    Clear(name[:])
+    Clear(secret[:])
+    view = VIEW_LIST
+}
+
+CancelAdd :: () {
+    Clear(links[:])
+    Clear(secret[:])
+    view = VIEW_LIST
+    SetStatus("")
+}
+
+SubmitEdit :: () {
+    if SaveEdit() {
         CloseEdit()
-        SetStatus("")
-        return
+        SetStatus("Account saved")
     }
-    y += 64.0
-    remove := Button.Props.{.key = cast(u64)43, .id = 43, .bounds = Rectangle.{left, y, width, 40.0},
-        .label = ifx remove_pending then "Tap again to remove" else "Remove account",
-        .tone = ButtonTone.ButtonToneNeutral, .emphasis = ButtonEmphasis.ButtonEmphasisSoft}
-    if remove_pending {
-        remove.tone = ButtonTone.ButtonToneDanger
-        remove.emphasis = ButtonEmphasis.ButtonEmphasisFilled
-    }
-    if Button.Draw(session, remove) == 0 {
-        return
-    }
+}
+
+CancelEdit :: () {
+    CloseEdit()
+    SetStatus("")
+}
+
+RequestRemove :: () {
     if !remove_pending {
         remove_pending = true
         return
@@ -773,62 +613,7 @@ EditView :: (area: Rectangle, left: float32, width: float32) {
     SetStatus(ifx removed then "Account removed" else "Could not remove the account")
 }
 
-Draw :: () {
-    session = AppSession()
-    area := AppBounds()
-    header := Rectangle.{area.x + 16.0, area.y + 8.0, area.width - 32.0, 40.0}
-    #if #defined(WERK_APP) {
-        // Werkzeug gives Auth the full viewport; its Back button owns the
-        // first 56 pixels of the header. Auth owns the remaining title area.
-        header.x = area.x + 56.0
-        header.width = area.width - 72.0
-    }
-    area.y += 56.0
-    area.height -= 56.0
-    if view == VIEW_LIST {
-        if search[0] != cast(u8)0 {
-            clear := Rectangle.{header.x + header.width - 56.0, header.y, 56.0, 40.0}
-            header.width -= 64.0
-            if Action(13, "Clear", clear, false) {
-                Clear(search[:])
-                fields[FIELD_SEARCH] = FieldState.{}
-                list_scroll = 0
-            }
-        }
-        Field(FIELD_SEARCH, "Search accounts", "Search accounts", search[:], header, false)
-    } else {
-        Label(cast(u64)14, ifx view == VIEW_ADD then "Add account" else "Edit account", header, 20)
-    }
-    width := area.width - 32.0
-    if width > 520.0 {
-        width = 520.0
-    }
-    left := area.x + (area.width - width) * 0.5
-    if view == VIEW_ADD {
-        AddView(area, left, width)
-    } else if view == VIEW_EDIT && editing >= 0 && editing < account_count {
-        EditView(area, left, width)
-    } else {
-        ListView(area, left, width)
-    }
-    if view == VIEW_LIST {
-        DrawCopyToast(area, width)
-    } else {
-        copy_toast_until = 0.0
-    }
-    AppKeyboard(focused != 0)
-}
-
-#program_export "AuthMain"
-Main :: () -> s32 {
-    if AppMode() == APP_IDENTIFY {
-        AppIdentity("auth")
-        AppDescribe("Auth", Icon.Shape)
-        return APP_PROTOCOL
-    }
-    if AppMode() != APP_FRAME {
-        return 0
-    }
+RefreshAccounts :: () {
     // Records from another device replace the list, and close an edit.
     if !loaded || RecordsVersion() != records_version {
         LoadAccounts()
@@ -837,6 +622,4 @@ Main :: () -> s32 {
             CloseEdit()
         }
     }
-    Draw()
-    return 0
 }

@@ -18,4 +18,4 @@ test: app
 # The Auth app as a hosted Kryon bundle, as Werkzeug packs it.
 app:
 	mkdir -p build
-	$(ZIRAN) bundle $(PROJECT) --root . --define KRYON_HOSTED_UI --entry auth:Main -o build/auth.zx src/auth.zi
+	$(ZIRAN) bundle $(PROJECT) --root . --define KRYON_HOSTED_UI --entry auth_app:Main -o build/auth.zx src/auth_app.zi
