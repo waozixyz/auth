@@ -491,10 +491,21 @@ ApplyEdit :: (buffer: []u8, edit: TextField.Edit) {
 
 Field :: (id: s32, label: string, placeholder: string, buffer: []u8, bounds: Rectangle, secure: bool) {
     state := *fields[id]
-    edit: TextField.Edit
+    // The field edits a copy, so its result never borrows the live buffer;
+    // the copy is wiped once the field's views are gone.
+    snapshot: [256]u8
     {
+        position: s64 = 0
+        while position < buffer.count && position < 255 {
+            snapshot[position] = buffer[position]
+            if buffer[position] == cast(u8)0 {
+                break
+            }
+            position += 1
+        }
+        snapshot[position] = cast(u8)0
         props := TextField.Props.{.key = cast(u64)(500 + id), .focus_id = 500 + id, .bounds = bounds,
-            .label = label, .placeholder = placeholder, .value = TextUntilNul(buffer),
+            .label = label, .placeholder = placeholder, .value = TextUntilNul(snapshot[:]),
             .cursor = state.cursor, .anchor = state.anchor, .scroll_x = state.scroll_x,
             .focused = focused == id, .max_bytes = cast(s32)buffer.count - 1,
             .max_codepoints = cast(s32)buffer.count - 1, .secure = secure}
@@ -514,10 +525,12 @@ Field :: (id: s32, label: string, placeholder: string, buffer: []u8, bounds: Rec
         } else if focused == id {
             focused = 0
         }
-        edit = result.edit
+        ApplyEdit(buffer, result.edit)
+        if id == FIELD_SEARCH && result.edit.changed { list_scroll = 0 }
     }
-    ApplyEdit(buffer, edit)
-    if id == FIELD_SEARCH && edit.changed { list_scroll = 0 }
+    for wipe: 0..255 {
+        snapshot[wipe] = cast(u8)0
+    }
 }
 
 // Opens an account's name, websites and Remove.
