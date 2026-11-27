@@ -70,15 +70,13 @@ interface FieldProps {
 
 function Field(field: FieldProps): void {
     const state = Auth.fields[field.id];
-    // Clear the copy after the hosted field result no longer borrows it.
-    const snapshot: Auth.FieldSnapshot = {};
-    Auth.SnapshotField(field.buffer, snapshot.bytes[:]);
+    const snapshot = Auth.SnapshotField(field.buffer);
     {
         const id = s32(500) + field.id;
         const capacity = s32(field.buffer.count) - s32(1);
         const props: NativeField.Props = {
             key: u64(id), focus_id: id, bounds: field.bounds, label: field.label,
-            placeholder: field.placeholder, value: TextUntilNul(snapshot.bytes[:]),
+            placeholder: field.placeholder, value: snapshot,
             cursor: state.cursor, anchor: state.anchor, scroll_x: state.scroll_x,
             focused: Auth.focused === field.id, max_bytes: capacity, max_codepoints: capacity,
             secure: field.secure
@@ -92,7 +90,8 @@ function Field(field: FieldProps): void {
         const result = <TextField session={field.session} props={props}/>;
         Auth.ApplyFieldResult(field.id, field.buffer, result);
     }
-    Auth.Clear(snapshot.bytes[:]);
+    // The widget result no longer borrows the copy.
+    Auth.ClearFieldSnapshot(snapshot.count);
 }
 
 // The entire card copies the current code, with the edit target overlaid last.

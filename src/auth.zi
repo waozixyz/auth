@@ -464,18 +464,23 @@ ApplyEdit :: (buffer: []u8, edit: TextField.Edit) {
     }
 }
 
-FieldSnapshot :: struct {
-    bytes: [256]u8
-}
+#scope_file
+field_snapshot: [LIST_LIMIT]u8;
+#scope_export
 
-// Draw against a copy so the edit result never borrows the live form buffer.
-SnapshotField :: (buffer: []u8, snapshot: []u8) {
+// The fields draw synchronously against a shared copy. An edit result may
+// borrow this copy while the live form buffer is being changed.
+SnapshotField :: (buffer: []u8) -> string {
     position: s64 = 0
-    while position < buffer.count && position < 255 && buffer[position] != cast(u8)0 {
-        snapshot[position] = buffer[position]
+    while position < buffer.count && position < field_snapshot.count && buffer[position] != cast(u8)0 {
+        field_snapshot[position] = buffer[position]
         position += 1
     }
-    snapshot[position] = cast(u8)0
+    return TextView(field_snapshot[:position])
+}
+
+ClearFieldSnapshot :: (size: s64) {
+    Clear(field_snapshot[:size])
 }
 
 ApplyFieldResult :: (id: s32, buffer: []u8, result: TextField.Result) {
