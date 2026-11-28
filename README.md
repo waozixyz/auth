@@ -20,6 +20,8 @@ survives reopening; account edits and sync preserve it through the record id.
 composition lives in `src/auth_view.tsx` and uses Kryon's public typed TSX
 components. The native entry implements the host protocol; this package builds
 through `make app` rather than declaring a standalone Kryon application profile.
+Native actions own account data, form buffers, scrolling and copy feedback;
+the TSX views call those checked actions when an event changes state.
 Package imports `auth`, `totp` and
 `exports` provide the app actions, code and link handling, and authenticator
 export parsing in Ziran.

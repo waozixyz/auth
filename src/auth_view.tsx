@@ -138,7 +138,7 @@ export function DrawRow(session: Session, index: s32, x: float32, y: float32, in
 export function DrawCopyToast(session: Session, area: Rectangle, width: float32): void {
     const now = App.AppNow();
     if (now >= Auth.copy_toast_until || now < Auth.copy_toast_until - Auth.COPY_TOAST_SECONDS) {
-        Auth.copy_toast_until = 0.0;
+        Auth.ClearCopyToast();
         return;
     }
     const wanted: float32 = Auth.usage_save_failed ? 350.0 : 218.0;
@@ -182,7 +182,7 @@ function ListView(screen: ScreenProps): void {
             DrawRow(session, order.indices[index], x, scroll.content.y + float32(index) * row, inner, row);
         }
     }});
-    Auth.list_scroll = scroll.scroll_offset;
+    Auth.SetListScroll(scroll.scroll_offset);
 }
 
 function AddView(screen: ScreenProps): void {
@@ -295,7 +295,7 @@ export function Draw(session: Session, viewport: Rectangle, headerInset: float32
     if (Auth.view === s32(Auth.VIEW_LIST)) {
         DrawCopyToast(session, area, width);
     } else {
-        Auth.copy_toast_until = 0.0;
+        Auth.ClearCopyToast();
     }
     App.AppKeyboard(Auth.focused !== s32(0));
 }

@@ -541,6 +541,14 @@ CopyCode :: (index: s32, now: float64) {
     }
 }
 
+ClearCopyToast :: () {
+    copy_toast_until = 0.0
+}
+
+SetListScroll :: (offset: s32) {
+    list_scroll = offset
+}
+
 OpenAdd :: () {
     view = VIEW_ADD
     focused = 0
