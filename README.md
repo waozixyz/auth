@@ -17,6 +17,9 @@ survives reopening; account edits and sync preserve it through the record id.
     make app     # build/auth.zx
 
 `src/auth_app.zi` is the hosted bundle entry and exports `AuthMain`. Screen
-composition lives in `src/auth_view.tsx`. Package imports `auth`, `totp` and
+composition lives in `src/auth_view.tsx` and uses Kryon's public typed TSX
+components. The native entry implements the host protocol; this package builds
+through `make app` rather than declaring a standalone Kryon application profile.
+Package imports `auth`, `totp` and
 `exports` provide the app actions, code and link handling, and authenticator
 export parsing in Ziran.

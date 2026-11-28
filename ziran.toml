@@ -1,16 +1,15 @@
 [package]
-tool = "kryon"
 name = "auth"
 entry = "src/auth_app.zi"
 module_roots = ["src", "tests"]
 
 [toolchain]
 git = "https://git.waozi.xyz/ziranlang/ziran.git"
-ref = "23dece1339d51cf51730be438325605e6ec29c87"
+ref = "fe57aa00fe91541afd347d3be0aad7fcf8d3044f"
 
 [dependencies.kryon]
 git = "https://git.waozi.xyz/kryonlabs/kryon.git"
-ref = "3fc33496121382cc31a53a8c3178e0f2c90977fb"
+ref = "0724d828113af5fba018c66103e6566ed733750e"
 
 [dependencies.mingcute]
 git = "https://git.waozi.xyz/kryonlabs/mingcute.git"
