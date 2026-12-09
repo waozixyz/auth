@@ -1,5 +1,5 @@
-import { validBytes } from "../../../../modules/bytes/array";
-import { hmacSha1, hmacSha256, hmacSha512 } from "../../../../modules/crypto/hmac";
+import { validBytes } from "ziran/bytes/array";
+import { hmacSha1, hmacSha256, hmacSha512 } from "ziran/crypto-module/hmac";
 
 export type Algorithm = "SHA1" | "SHA256" | "SHA512";
 

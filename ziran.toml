@@ -1,0 +1,14 @@
+[app]
+id = "auth"
+source = "src/app.tsx"
+api = 1
+sequence = 1
+ui = true
+
+[dependencies]
+"ziran/app" = "latest"
+"ziran/bytes" = "latest"
+"ziran/crypto-module" = "latest"
+"ziran/json" = "latest"
+"ziran/storage" = "latest"
+"ziran/text" = "latest"

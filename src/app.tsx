@@ -1,0 +1,315 @@
+import { parseJson } from "ziran";
+import { modes } from "ziran/app/protocol";
+import { isObject } from "./json";
+import {
+  addManual,
+  busy,
+  canImportFile,
+  cancel,
+  cards,
+  copy,
+  filter,
+  frame,
+  hasAccounts,
+  importLinks,
+  issuer,
+  links,
+  message,
+  name,
+  openAdd,
+  openEdit,
+  openImport,
+  ready,
+  remove,
+  removing,
+  retry,
+  save,
+  saveEdit,
+  search,
+  secret,
+  sites,
+  toast,
+  view
+} from "./state";
+import "./auth.css";
+
+interface FieldProps {
+  label: string;
+  hint?: string;
+  value: string;
+  limit: number;
+  secure?: boolean;
+  change: (value: string) => void;
+}
+
+function Field(props: FieldProps) {
+  return (
+    <label className="auth-field">
+      <span>{props.label}</span>
+      <input
+        type={props.secure ? "password" : "text"}
+        aria-label={props.label}
+        placeholder={props.hint ?? ""}
+        disabled={busy.value}
+        value={props.value}
+        autoComplete="off"
+        spellCheck={false}
+        onInput={(text) => props.change(text.slice(0, props.limit))}
+      />
+    </label>
+  );
+}
+
+function grouped(code: string): string {
+  let spaced = "";
+  for (let at = 0; at < code.length; at++) {
+    if (at > 0 && at % 3 === 0) {
+      spaced += " ";
+    }
+    spaced += code[at];
+  }
+  return spaced;
+}
+
+function AccountList() {
+  return (
+    <div className="auth-fields">
+      <div className="auth-search">
+        <input
+          type="search"
+          aria-label="Search accounts"
+          placeholder="Search accounts"
+          value={search.value}
+          onInput={(text) => filter(text.slice(0, 255))}
+        />
+        {search.value !== "" ? (
+          <button type="button" onClick={() => filter("")}>
+            Clear
+          </button>
+        ) : null}
+      </div>
+      <button
+        className="auth-primary"
+        type="button"
+        disabled={!ready.value || busy.value}
+        onClick={openAdd}
+      >
+        Add account
+      </button>
+      {!ready.value && message.value === "" ? (
+        <p role="status">Loading accounts…</p>
+      ) : null}
+      {!ready.value && message.value !== "" ? (
+        <button type="button" onClick={retry}>
+          Retry
+        </button>
+      ) : null}
+      {ready.value && cards.value.length === 0 ? (
+        <p>
+          {hasAccounts.value
+            ? "No matching accounts"
+            : "No accounts yet. Add one with its link or secret key."}
+        </p>
+      ) : null}
+      {cards.value.map((card) => (
+        <article className="auth-card" key={card.id}>
+          <div className="auth-progress" aria-hidden="true">
+            <div
+              className={card.fraction > 0.5 ? "auth-time" : "auth-time auth-expiring"}
+              style={"width:" + String(card.fraction * 100) + "%"}
+            />
+          </div>
+          <button
+            className="auth-copy"
+            type="button"
+            onClick={() => copy(card.id)}
+            aria-label={"Copy current code for " + card.title + " " + card.subtitle}
+          >
+            <span className="auth-title">{card.title}</span>
+            <span className="auth-subtitle">{card.subtitle}</span>
+            <span className="auth-codes">
+              <span className="auth-current">{grouped(card.current)}</span>
+              <span className="auth-next">
+                <span>Next</span>
+                <span>{grouped(card.next)}</span>
+              </span>
+            </span>
+          </button>
+          <button
+            className="auth-edit"
+            type="button"
+            aria-label={"Edit " + card.title}
+            onClick={() => openEdit(card.id)}
+          >
+            Edit
+          </button>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function IdentityFields() {
+  return (
+    <div className="auth-fields">
+      <Field
+        label="Service"
+        hint="Service, such as GitHub"
+        limit={63}
+        value={issuer.value}
+        change={(value) => {
+          issuer.value = value;
+          removing.value = false;
+        }}
+      />
+      <Field
+        label="Account"
+        hint="Account name or email"
+        limit={127}
+        value={name.value}
+        change={(value) => {
+          name.value = value;
+          removing.value = false;
+        }}
+      />
+    </div>
+  );
+}
+
+function AddAccount() {
+  return (
+    <div className="auth-fields">
+      <h2>Add account</h2>
+      <Field
+        label="Links or export"
+        hint="Paste authenticator links or an export"
+        limit={65535}
+        secure={true}
+        value={links.value}
+        change={(value) => {
+          links.value = value;
+        }}
+      />
+      <div className="auth-actions">
+        <button
+          className="auth-primary"
+          type="button"
+          disabled={busy.value}
+          onClick={importLinks}
+        >
+          Import
+        </button>
+        {canImportFile.value ? (
+          <button type="button" disabled={busy.value} onClick={openImport}>
+            Import file
+          </button>
+        ) : null}
+      </div>
+      <p>Or enter the secret key</p>
+      <IdentityFields />
+      <Field
+        label="Secret key"
+        limit={255}
+        secure={true}
+        value={secret.value}
+        change={(value) => {
+          secret.value = value;
+        }}
+      />
+      <div className="auth-actions">
+        <button
+          className="auth-primary"
+          type="button"
+          disabled={busy.value}
+          onClick={addManual}
+        >
+          Add
+        </button>
+        <button type="button" onClick={cancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function EditAccount() {
+  return (
+    <div className="auth-fields">
+      <h2>Edit account</h2>
+      <IdentityFields />
+      <Field
+        label="Websites"
+        hint="github.com"
+        limit={255}
+        value={sites.value}
+        change={(value) => {
+          sites.value = value;
+          removing.value = false;
+        }}
+      />
+      <p>Separate websites with spaces.</p>
+      <div className="auth-actions">
+        <button
+          className="auth-primary"
+          type="button"
+          disabled={busy.value}
+          onClick={saveEdit}
+        >
+          Save
+        </button>
+        <button type="button" onClick={cancel}>
+          Cancel
+        </button>
+      </div>
+      <button
+        className="auth-delete"
+        type="button"
+        disabled={busy.value}
+        onClick={remove}
+      >
+        {removing.value ? "Tap again to remove" : "Remove account"}
+      </button>
+    </div>
+  );
+}
+
+export function hostedView() {
+  return (
+    <main className="auth-root" onFrame={frame}>
+      <section className="auth-content" aria-label="Auth">
+        {view.value === "add" ? (
+          <AddAccount />
+        ) : view.value === "edit" ? (
+          <EditAccount />
+        ) : (
+          <AccountList />
+        )}
+        {message.value === "" ? null : (
+          <p className="auth-message" role="status">
+            {message.value}
+          </p>
+        )}
+        {toast.value === "" ? null : (
+          <p className="auth-toast" role="status">
+            {toast.value}
+          </p>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export function hostedCommand(raw: string): string | undefined {
+  const parsed = parseJson(raw);
+  if (!parsed.ok || !isObject(parsed.value)) {
+    return undefined;
+  }
+  if (parsed.value.mode === modes.save) {
+    return JSON.stringify({ reply: save() ? "saved" : "failed" });
+  }
+  if (parsed.value.mode === modes.back) {
+    return JSON.stringify({ reply: cancel() ? "handled" : "unhandled" });
+  }
+  return undefined;
+}

@@ -1,6 +1,6 @@
 import { parseJson } from "ziran";
-import { isObject } from "../../../../modules/json/json";
-import { decodeUtf8 } from "../../../../modules/text/utf8";
+import { isObject } from "./json";
+import { decodeUtf8 } from "ziran/text/utf8";
 import {
   account,
   accountAlgorithm,

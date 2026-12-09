@@ -1,6 +1,6 @@
-import { sha256 } from "../../../../modules/crypto/sha256";
-import { equalIgnoringCase } from "../../../../modules/text/ascii";
-import { byteLength, decodeUtf8, encodeUtf8 } from "../../../../modules/text/utf8";
+import { sha256 } from "ziran/crypto-module/sha256";
+import { equalIgnoringCase } from "ziran/text/ascii";
+import { byteLength, decodeUtf8, encodeUtf8 } from "ziran/text/utf8";
 import { decodeBase32 } from "./totp";
 import type { Algorithm } from "./totp";
 

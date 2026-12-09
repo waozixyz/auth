@@ -1,0 +1,141 @@
+.auth-root {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  color: var(--mui-on-surface);
+  background: var(--mui-surface);
+}
+
+.auth-content {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px 14px 24px;
+}
+
+.auth-fields,
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-field span {
+  display: block;
+  font-size: 14px;
+}
+
+.auth-content button,
+.auth-content input {
+  min-height: 42px;
+}
+
+.auth-actions,
+.auth-search {
+  display: flex;
+  gap: 8px;
+}
+
+.auth-actions button,
+.auth-search input {
+  flex: 1;
+}
+
+.auth-content h2,
+.auth-content p {
+  margin: 0;
+}
+
+.auth-content .auth-primary {
+  background: var(--mui-primary);
+  color: var(--mui-on-primary);
+}
+
+.auth-content .auth-delete {
+  color: var(--mui-error);
+}
+
+.auth-card {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--mui-surface-container);
+}
+
+.auth-progress {
+  height: 3px;
+}
+
+.auth-time {
+  height: 3px;
+  background: var(--mui-primary);
+}
+
+.auth-time.auth-expiring {
+  background: #e78a37;
+}
+
+.auth-card .auth-copy {
+  display: block;
+  appearance: none;
+  border: 0;
+  padding: 10px 16px 12px;
+  width: 100%;
+  background: transparent;
+  color: var(--mui-on-surface);
+  text-align: left;
+}
+
+.auth-title,
+.auth-subtitle,
+.auth-codes span {
+  display: block;
+}
+
+.auth-title,
+.auth-subtitle {
+  width: 80%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.auth-subtitle,
+.auth-next {
+  min-height: 16px;
+  font-size: 13px;
+  color: var(--mui-on-surface-variant);
+}
+
+.auth-codes {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 8px;
+}
+
+.auth-current {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-next {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-edit {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.auth-content .auth-message,
+.auth-content .auth-toast {
+  margin-top: 10px;
+}
+
+.auth-toast {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mui-surface-container);
+}

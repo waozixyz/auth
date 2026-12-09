@@ -1,4 +1,4 @@
-import { integer, equalIgnoringCase } from "../../../../modules/text/ascii";
+import { integer, equalIgnoringCase } from "ziran/text/ascii";
 import type { Account } from "./account";
 
 export interface CopyUsage {
