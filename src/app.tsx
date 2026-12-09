@@ -1,6 +1,6 @@
 import { parseJson } from "ziran";
 import { modes } from "ziran/app/protocol";
-import { isObject } from "./json";
+import { isObject } from "ziran/json/json";
 import {
   addManual,
   busy,

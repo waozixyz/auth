@@ -1,5 +1,5 @@
 import { parseJson, service, signal } from "ziran";
-import { isObject } from "./json";
+import { isObject } from "ziran/json/json";
 import { documentClient } from "ziran/storage/client";
 import type { DocumentWrite } from "ziran/storage/client";
 import { byteLength } from "ziran/text/utf8";

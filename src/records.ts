@@ -1,5 +1,5 @@
 import { parseJson, service } from "ziran";
-import { isObject } from "./json";
+import { isObject } from "ziran/json/json";
 import { linkText, parseLink, recordId } from "./account";
 import type { Account } from "./account";
 import { readExport } from "./exports";

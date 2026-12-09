@@ -1,5 +1,5 @@
 import { parseJson } from "ziran";
-import { isObject } from "./json";
+import { isObject } from "ziran/json/json";
 import { decodeUtf8 } from "ziran/text/utf8";
 import {
   account,
