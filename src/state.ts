@@ -1,6 +1,7 @@
 import { parseJson, service, signal } from "ziran";
 import { isObject } from "./json";
 import { documentClient } from "ziran/storage/client";
+import type { DocumentWrite } from "ziran/storage/client";
 import { byteLength } from "ziran/text/utf8";
 import { account, normalizeSites } from "./account";
 import {
@@ -45,12 +46,6 @@ interface Job {
   failed: (changed: boolean) => void;
 }
 
-interface PendingWrite {
-  done: () => boolean;
-  failed: () => boolean;
-  conflict: () => boolean;
-}
-
 interface CachedCode {
   link: string;
   step: number;
@@ -76,8 +71,8 @@ let selected: StoredAccount | undefined;
 let version = -1;
 let job: Job | undefined;
 let migration = "waiting";
-let migrateFile: PendingWrite | undefined;
-let usageWrite: PendingWrite | undefined;
+let migrateFile: DocumentWrite | undefined;
+let usageWrite: DocumentWrite | undefined;
 let pendingCopy = "";
 let toastUntil = 0;
 let importTicket = "";
