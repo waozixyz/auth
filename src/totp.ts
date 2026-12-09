@@ -1,9 +1,9 @@
-import { validBytes } from "ziran/bytes/array";
-import { hmacSha1, hmacSha256, hmacSha512 } from "ziran/crypto-module/hmac";
+import { parseJson, service } from "ziran";
 
 export type Algorithm = "SHA1" | "SHA256" | "SHA512";
 
 export const maximumKeyBytes = 128;
+const crypto = service("auth-crypto");
 const base32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 export function decodeBase32(text: string): number[] | undefined {
@@ -41,14 +41,22 @@ export function decodeBase32(text: string): number[] | undefined {
 }
 
 export function encodeBase32(bytes: number[]): string | undefined {
-  if (bytes.length > maximumKeyBytes || !validBytes(bytes)) {
+  if (bytes.length > maximumKeyBytes) {
     return undefined;
   }
   let output = "";
   let buffer = 0;
   let bits = 0;
   for (let at = 0; at < bytes.length; at++) {
-    buffer = (buffer << 8) | bytes[at];
+    const byte = bytes[at];
+    if (
+      typeof byte !== "number" ||
+      !(byte >= 0 && byte <= 255) ||
+      Math.floor(byte) !== byte
+    ) {
+      return undefined;
+    }
+    buffer = (buffer << 8) | byte;
     bits += 8;
     while (bits >= 5) {
       bits -= 5;
@@ -78,15 +86,17 @@ export function codeAt(
   ) {
     return undefined;
   }
-  const digest =
-    algorithm === "SHA1"
-      ? hmacSha1(key, counter)
-      : algorithm === "SHA256"
-        ? hmacSha256(key, counter)
-        : algorithm === "SHA512"
-          ? hmacSha512(key, counter)
-          : undefined;
-  if (digest === undefined) {
+  const response = crypto(JSON.stringify({ op: "hmac", algorithm, key, counter }));
+  if (response === undefined) {
+    return undefined;
+  }
+  const parsed = parseJson(response);
+  if (!parsed.ok || !Array.isArray(parsed.value)) {
+    return undefined;
+  }
+  const digest = parsed.value as number[];
+  const length = algorithm === "SHA1" ? 20 : algorithm === "SHA256" ? 32 : 64;
+  if (digest.length !== length) {
     return undefined;
   }
   const offset = digest[digest.length - 1] & 15;

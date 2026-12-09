@@ -53,7 +53,8 @@ export function recordFor(
   if (link === undefined) {
     return undefined;
   }
-  return { op: "write", id: existingId ?? recordId(link), value: link };
+  const id = existingId ?? recordId(link);
+  return id === undefined ? undefined : { op: "write", id, value: link };
 }
 
 export interface ImportPlan {

@@ -1,4 +1,4 @@
-import { sha256 } from "ziran/crypto-module/sha256";
+import { service } from "ziran";
 import { equalIgnoringCase } from "ziran/text/ascii";
 import { byteLength, decodeUtf8, encodeUtf8 } from "ziran/text/utf8";
 import { decodeBase32 } from "./totp";
@@ -352,6 +352,9 @@ export function linkText(value: Account): string | undefined {
   return result.length < 1024 ? result : undefined;
 }
 
-export function recordId(link: string): string {
-  return sha256(link).slice(0, 32);
+const crypto = service("auth-crypto");
+
+export function recordId(link: string): string | undefined {
+  const digest = crypto(JSON.stringify({ op: "record-id", link }));
+  return digest !== undefined && digest.length === 32 ? digest : undefined;
 }
