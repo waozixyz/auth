@@ -1,27 +1,17 @@
-# Auth
+# Waozi Auth
 
-Two-factor codes as a Ziran package: time-based one-time passwords (RFC 6238)
-with HMAC-SHA-1, SHA-256 or SHA-512, `otpauth://` links, authenticator
-exports (Google's `otpauth-migration://`, Ente Auth's plain text, Aegis plain
-JSON) and the Auth app's screens for Kryon. The hashes come from
-[crypto](https://github.com/ziranlang/crypto).
+Auth is the authenticator app for two-factor codes. It runs in Werkzeug and
+uses your Entity account there. It imports authenticator links and exports, generates current and next codes, and lets users search,
+edit and remove accounts. The tool keeps records, cryptography and clipboard operations in
+the Werkzeug host through its explicit broker.
 
-Werkzeug packs the Auth app and its `werk auth` command from this package.
+From this directory, run `../../../ziran install`, `make check` and `make`.
+The build produces `build/auth.zx`, which Werkzeug loads as an embedded tool.
+Set `BUILD_DIR` to select another output directory.
 
-Search accounts by service, account name or website. Accounts are ranked by
-successful copies with a weight that roughly halves every 30 days, then by
-last copy time and total copies. Copy history is private to this device and
-survives reopening; account edits and sync preserve it through the record id.
-
-    make test    # RFC vectors and exports
-    make app     # build/auth.zx
-
-`src/auth_app.zi` is the hosted bundle entry and exports `AuthMain`. Screen
-composition lives in `src/auth_view.tsx` and uses Kryon's public typed TSX
-components. The native entry implements the host protocol; this package builds
-through `make app` rather than declaring a standalone Kryon application profile.
-Native actions own account data, form buffers, scrolling and copy feedback;
-the TSX views call those checked actions when an event changes state.
-Package imports `auth`, `totp` and
-`exports` provide the app actions, code and link handling, and authenticator
-export parsing in Ziran.
+Werkzeug's `werk auth` command drives this guest without a view. A command
+request whose `command` text is `{"headless":{...}}` lists accounts as JSON,
+prints a current code, imports an export, renames an account, sets its
+websites or removes it. The reply is `pending` until the account records are
+open and any write has settled, then carries the output text and exit status
+of the original `werk auth` command.
