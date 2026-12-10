@@ -8,3 +8,10 @@ the Werkzeug host through its explicit broker.
 From this directory, run `../../../ziran install`, `make check` and `make`.
 The build produces `build/auth.zx`, which Werkzeug loads as an embedded tool.
 Set `BUILD_DIR` to select another output directory.
+
+Werkzeug's `werk auth` command drives this guest without a view. A command
+request whose `command` text is `{"headless":{...}}` lists accounts as JSON,
+prints a current code, imports an export, renames an account, sets its
+websites or removes it. The reply is `pending` until the account records are
+open and any write has settled, then carries the output text and exit status
+of the original `werk auth` command.

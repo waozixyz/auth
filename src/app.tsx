@@ -7,6 +7,7 @@ import {
   canImportFile,
   cancel,
   cards,
+  commandLine,
   copy,
   filter,
   frame,
@@ -313,6 +314,14 @@ export function hostedCommand(raw: string): string | undefined {
   }
   if (parsed.value.mode === modes.back) {
     return JSON.stringify({ reply: cancel() ? "handled" : "unhandled" });
+  }
+  if (parsed.value.mode === modes.command && typeof parsed.value.command === "string") {
+    const request = parseJson(parsed.value.command);
+    if (request.ok && isObject(request.value) && isObject(request.value.headless)) {
+      return JSON.stringify({
+        reply: JSON.stringify(commandLine(request.value.headless))
+      });
+    }
   }
   return undefined;
 }

@@ -4,6 +4,7 @@ import { documentClient } from "ziran/storage/client";
 import type { DocumentWrite } from "ziran/storage/client";
 import { byteLength } from "ziran/text/utf8";
 import { account, normalizeSites } from "./account";
+import type { Account } from "./account";
 import {
   accountLimit,
   planImport,
@@ -588,4 +589,208 @@ export function save(): boolean {
   }
   cancel();
   return true;
+}
+
+interface Outcome {
+  state: "pending" | "done";
+  out?: string;
+  code?: number;
+}
+
+const pending: Outcome = { state: "pending" };
+let commandResult: Outcome | undefined;
+let commandWaiting = false;
+
+function finished(out: string, code: number): Outcome {
+  return { state: "done", out, code };
+}
+
+function failure(text: string): Outcome {
+  return finished("werk: " + text + "\n", 1);
+}
+
+function jsonText(text: string): string {
+  const hex = "0123456789abcdef";
+  let result = '"';
+  for (let at = 0; at < text.length; at++) {
+    const code = text.charCodeAt(at);
+    if (code === 34 || code === 92) {
+      result += "\\" + text[at];
+    } else if (code < 32) {
+      result += "\\u00" + hex[code >> 4] + hex[code & 15];
+    } else {
+      result += text[at];
+    }
+  }
+  return result + '"';
+}
+
+function listed(): string {
+  let out = "[";
+  for (let at = 0; at < accounts.length; at++) {
+    const value = accounts[at].value;
+    out += (at === 0 ? "\n" : ",\n") + '{"id":' + jsonText(accounts[at].id);
+    out += ',"issuer":' + jsonText(value.issuer) + ',"account":' + jsonText(value.name);
+    out += ',"sites":[';
+    let first = true;
+    let start = 0;
+    for (let index = 0; index <= value.sites.length; index++) {
+      if (index === value.sites.length || value.sites[index] === " ") {
+        if (index > start) {
+          out += (first ? "" : ",") + jsonText(value.sites.slice(start, index));
+          first = false;
+        }
+        start = index + 1;
+      }
+    }
+    out += '],"digits":' + value.digits + ',"period":' + value.period + "}";
+  }
+  return out + (accounts.length === 0 ? "]\n" : "\n]\n");
+}
+
+function write(items: RecordMutation[], done: Outcome, failed: Outcome): Outcome {
+  commandWaiting = true;
+  begin(
+    items,
+    () => {
+      commandResult = done;
+    },
+    () => {
+      commandResult = failed;
+    }
+  );
+  return pending;
+}
+
+function added(count: number, skipped: number): string {
+  return (
+    "Added " +
+    count +
+    (count === 1 ? " account" : " accounts") +
+    (skipped > 0 ? ", skipped " + skipped : "") +
+    "\n"
+  );
+}
+
+function change(request: Record<string, unknown>, row: StoredAccount): Outcome {
+  const words = Array.isArray(request.args) ? (request.args as unknown[]) : [];
+  for (let at = 0; at < words.length; at++) {
+    if (typeof words[at] !== "string") {
+      return failure("Could not save the change");
+    }
+  }
+  const args = words as string[];
+  if (request.op === "remove") {
+    return write(
+      [{ op: "remove", id: row.id, value: "" }],
+      finished("Removed\n", 0),
+      failure("Could not save the change")
+    );
+  }
+  const old = row.value;
+  let value: Account | undefined;
+  if (request.op === "rename") {
+    if (args.length !== 2) {
+      return failure("Use werk auth rename ID SERVICE ACCOUNT");
+    }
+    if (
+      (args[0] === "" && args[1] === "") ||
+      byteLength(args[0]) > 63 ||
+      byteLength(args[1]) > 127
+    ) {
+      return failure("A service of at most 63 bytes and an account of at most 127");
+    }
+    value = account(
+      args[0],
+      args[1],
+      old.secret,
+      old.sites,
+      old.algorithm,
+      old.digits,
+      old.period
+    );
+  } else {
+    let joined = "";
+    for (let at = 0; at < args.length; at++) {
+      joined += (at === 0 ? "" : " ") + args[at];
+    }
+    const websites = normalizeSites(byteLength(joined) >= 1023 ? "" : joined);
+    if (websites === undefined) {
+      return failure("Name websites such as github.com, at most 255 bytes");
+    }
+    value = account(
+      old.issuer,
+      old.name,
+      old.secret,
+      websites,
+      old.algorithm,
+      old.digits,
+      old.period
+    );
+  }
+  const edit = value === undefined ? undefined : recordFor(value, row.id);
+  if (edit === undefined) {
+    return failure("Could not save the change");
+  }
+  return write([edit], finished("Saved\n", 0), failure("Could not save the change"));
+}
+
+export function commandLine(request: Record<string, unknown>): Outcome {
+  frame();
+  if (commandResult !== undefined) {
+    const result = commandResult;
+    commandResult = undefined;
+    commandWaiting = false;
+    return result;
+  }
+  if (commandWaiting) {
+    return pending;
+  }
+  if (migration === "error") {
+    return failure("Could not migrate existing Auth accounts");
+  }
+  if (migration !== "done" || version < 0 || job !== undefined) {
+    return message.value === "Could not open the account records"
+      ? failure("Could not open the account records")
+      : pending;
+  }
+  if (request.op === "list") {
+    return finished(listed(), 0);
+  }
+  if (request.op === "import") {
+    if (typeof request.text !== "string") {
+      return failure("Could not read the export (at most 10 MiB)");
+    }
+    const plan = planImport(request.text, accounts);
+    if (plan.encrypted) {
+      return failure("This export is encrypted; export it without a password");
+    }
+    const count = plan.changes.length;
+    const status = count > 0 || plan.found > 0 ? 0 : 1;
+    if (count === 0) {
+      return finished(added(0, plan.skipped), status);
+    }
+    return write(
+      plan.changes,
+      finished(added(count, plan.skipped), 0),
+      finished(added(0, plan.skipped + count), status)
+    );
+  }
+  const row = typeof request.id === "string" ? find(request.id) : undefined;
+  if (row === undefined) {
+    return failure("No Auth account has this id");
+  }
+  if (request.op === "code") {
+    const now = Math.floor(Date.now() / 1000);
+    const value = row.value;
+    const code = codeNow(value.algorithm, value.key, value.digits, value.period, now);
+    if (code === undefined) {
+      return failure("Could not compute the code");
+    }
+    return finished(code + " " + (value.period - (now % value.period)) + "\n", 0);
+  }
+  if (request.op === "rename" || request.op === "sites" || request.op === "remove") {
+    return change(request, row);
+  }
+  return failure("Unknown command");
 }

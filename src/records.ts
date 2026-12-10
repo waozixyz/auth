@@ -59,6 +59,7 @@ export function recordFor(
 
 export interface ImportPlan {
   changes: RecordMutation[];
+  found: number;
   skipped: number;
   encrypted: boolean;
 }
@@ -85,5 +86,10 @@ export function planImport(text: string, accounts: StoredAccount[]): ImportPlan 
       changes.push(record);
     }
   }
-  return { changes, skipped, encrypted: incoming.encrypted };
+  return {
+    changes,
+    found: incoming.accounts.length,
+    skipped,
+    encrypted: incoming.encrypted
+  };
 }
