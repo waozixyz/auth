@@ -1,7 +1,7 @@
 # Waozi Auth
 
-Auth manages time-based one-time codes in Werkzeug. It imports authenticator
-links and exports, generates current and next codes, and lets users search,
+Auth is the authenticator app for two-factor codes. It runs in Werkzeug and
+uses your Entity account there. It imports authenticator links and exports, generates current and next codes, and lets users search,
 edit and remove accounts. The tool keeps records, cryptography and clipboard operations in
 the Werkzeug host through its explicit broker.
 
