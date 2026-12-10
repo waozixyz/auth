@@ -55,7 +55,6 @@
 }
 
 .auth-card {
-  position: relative;
   border-radius: 8px;
   overflow: hidden;
   background: var(--mui-surface-container);
@@ -74,29 +73,24 @@
   background: #e78a37;
 }
 
+.auth-card-main {
+  padding: 10px 12px 8px 16px;
+}
+
 .auth-card .auth-copy {
-  display: block;
   appearance: none;
   border: 0;
-  padding: 10px 16px 12px;
-  width: 100%;
+  padding: 0;
   background: transparent;
   color: var(--mui-text);
   text-align: left;
-}
-
-.auth-title,
-.auth-subtitle,
-.auth-codes span {
-  display: block;
-}
-
-.auth-title,
-.auth-subtitle {
-  width: 80%;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.auth-title {
+  font-weight: 600;
 }
 
 .auth-subtitle,
@@ -108,25 +102,17 @@
 
 .auth-codes {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
-  align-items: flex-end;
-  margin-top: 8px;
-}
-
-.auth-current {
-  font-size: 28px;
-  font-variant-numeric: tabular-nums;
+  align-items: center;
+  margin-top: 4px;
 }
 
 .auth-next {
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.auth-edit {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  white-space: nowrap;
 }
 
 .auth-content .auth-message,

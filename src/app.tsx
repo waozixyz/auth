@@ -119,30 +119,33 @@ function AccountList() {
               style={"width:" + String(card.fraction * 100) + "%"}
             />
           </div>
-          <button
-            className="auth-copy"
-            type="button"
-            onClick={() => copy(card.id)}
-            aria-label={"Copy current code for " + card.title + " " + card.subtitle}
-          >
-            <span className="auth-title">{card.title}</span>
-            <span className="auth-subtitle">{card.subtitle}</span>
-            <span className="auth-codes">
-              <span className="auth-current">{grouped(card.current)}</span>
-              <span className="auth-next">
-                <span>Next</span>
-                <span>{grouped(card.next)}</span>
-              </span>
-            </span>
-          </button>
-          <button
-            className="auth-edit"
-            type="button"
-            aria-label={"Edit " + card.title}
-            onClick={() => openEdit(card.id)}
-          >
-            Edit
-          </button>
+          <div className="auth-card-main">
+            <p className="auth-title">{card.title}</p>
+            {card.subtitle !== "" ? (
+              <p className="auth-subtitle">{card.subtitle}</p>
+            ) : null}
+            <div className="auth-codes">
+              <button
+                className="auth-copy"
+                type="button"
+                onClick={() => copy(card.id)}
+                aria-label={"Copy current code for " + card.title + " " + card.subtitle}
+              >
+                {grouped(card.current)}
+              </button>
+              <div className="auth-next">
+                <p>Next</p>
+                <p>{grouped(card.next)}</p>
+              </div>
+              <button
+                type="button"
+                aria-label={"Edit " + card.title}
+                onClick={() => openEdit(card.id)}
+              >
+                Edit
+              </button>
+            </div>
+          </div>
         </article>
       ))}
     </div>
