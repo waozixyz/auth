@@ -27,8 +27,19 @@
 .auth-content button,
 .auth-content input {
   min-height: 42px;
+  min-width: 0;
 }
 
+.auth-content button {
+  text-transform: none;
+  appearance: none;
+  border-radius: 22px;
+}
+.auth-content input {
+  padding: 8px 12px;
+  border: 1px solid var(--mui-divider);
+  border-radius: 12px;
+}
 .auth-actions,
 .auth-search {
   display: flex;
@@ -55,7 +66,7 @@
 }
 
 .auth-card {
-  border-radius: 8px;
+  border-radius: 16px;
   overflow: hidden;
   background: var(--mui-surface-container);
 }
@@ -74,7 +85,7 @@
 }
 
 .auth-card-main {
-  padding: 10px 12px 8px 16px;
+  padding: 14px 14px 12px 16px;
 }
 
 .auth-card .auth-copy {

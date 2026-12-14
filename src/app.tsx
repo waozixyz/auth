@@ -84,13 +84,13 @@ function AccountList() {
           onInput={(text) => filter(text.slice(0, 255))}
         />
         {search.value !== "" ? (
-          <button type="button" onClick={() => filter("")}>
+          <button className="mui-text" type="button" onClick={() => filter("")}>
             Clear
           </button>
         ) : null}
       </div>
       <button
-        className="auth-primary"
+        className="auth-primary mui-filled"
         type="button"
         disabled={!ready.value || busy.value}
         onClick={openAdd}
@@ -101,7 +101,7 @@ function AccountList() {
         <p role="status">Loading accounts…</p>
       ) : null}
       {!ready.value && message.value !== "" ? (
-        <button type="button" onClick={retry}>
+        <button className="mui-text" type="button" onClick={retry}>
           Retry
         </button>
       ) : null}
@@ -139,6 +139,7 @@ function AccountList() {
                 <p>{grouped(card.next)}</p>
               </div>
               <button
+                className="mui-text"
                 type="button"
                 aria-label={"Edit " + card.title}
                 onClick={() => openEdit(card.id)}
@@ -196,7 +197,7 @@ function AddAccount() {
       />
       <div className="auth-actions">
         <button
-          className="auth-primary"
+          className="auth-primary mui-filled"
           type="button"
           disabled={busy.value}
           onClick={importLinks}
@@ -204,7 +205,12 @@ function AddAccount() {
           Import
         </button>
         {canImportFile.value ? (
-          <button type="button" disabled={busy.value} onClick={openImport}>
+          <button
+            className="mui-text"
+            type="button"
+            disabled={busy.value}
+            onClick={openImport}
+          >
             Import file
           </button>
         ) : null}
@@ -222,14 +228,14 @@ function AddAccount() {
       />
       <div className="auth-actions">
         <button
-          className="auth-primary"
+          className="auth-primary mui-filled"
           type="button"
           disabled={busy.value}
           onClick={addManual}
         >
           Add
         </button>
-        <button type="button" onClick={cancel}>
+        <button className="mui-text" type="button" onClick={cancel}>
           Cancel
         </button>
       </div>
@@ -255,19 +261,19 @@ function EditAccount() {
       <p>Separate websites with spaces.</p>
       <div className="auth-actions">
         <button
-          className="auth-primary"
+          className="auth-primary mui-filled"
           type="button"
           disabled={busy.value}
           onClick={saveEdit}
         >
           Save
         </button>
-        <button type="button" onClick={cancel}>
+        <button className="mui-text" type="button" onClick={cancel}>
           Cancel
         </button>
       </div>
       <button
-        className="auth-delete"
+        className="auth-delete mui-text"
         type="button"
         disabled={busy.value}
         onClick={remove}
