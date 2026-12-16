@@ -1,17 +1,17 @@
 # Waozi Auth
 
-Auth is the authenticator app for two-factor codes. It runs in Werkzeug and
-uses your Entity account there. It imports authenticator links and exports, generates current and next codes, and lets users search,
-edit and remove accounts. The tool keeps records, cryptography and clipboard operations in
-the Werkzeug host through its explicit broker.
+**Your sign-in codes, close at hand.**
 
-From this directory, run `../../ziran/ziran install`, `make check` and `make`.
-The build produces `build/auth.zx`, which Werkzeug loads as an embedded tool.
-Set `BUILD_DIR` to select another output directory.
+Keep your two-factor accounts together in Werkzeug. Find the account you need,
+copy its code and get back to signing in.
 
-Werkzeug's `werk auth` command drives this guest without a view. A command
-request whose `command` text is `{"headless":{...}}` lists accounts as JSON,
-prints a current code, imports an export, renames an account, sets its
-websites or removes it. The reply is `pending` until the account records are
-open and any write has settled, then carries the output text and exit status
-of the original `werk auth` command.
+- **Bring your accounts.** Import authenticator links or an export.
+- **See what’s next.** View the current code and the next one.
+- **Find it quickly.** Search your accounts and copy a code.
+- **Keep things tidy.** Rename accounts, edit their websites and remove entries you no longer use.
+
+Auth runs inside Werkzeug and uses your Entity account there.
+
+[Explore Werkzeug](https://git.waozi.xyz/waozi/werkzeug)
+· [Build and command-line use](docs/technical.md)
+· [License](LICENSE)
