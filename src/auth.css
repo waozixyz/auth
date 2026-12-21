@@ -125,14 +125,3 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-
-.auth-content .auth-message,
-.auth-content .auth-toast {
-  margin-top: 10px;
-}
-
-.auth-toast {
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--mui-surface-container);
-}

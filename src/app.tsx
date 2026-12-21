@@ -1,4 +1,5 @@
 import { parseJson } from "ziran";
+import { Snackbar } from "ziran/mui/snackbar";
 import { modes } from "ziran/app/protocol";
 import { isObject } from "ziran/json/json";
 import {
@@ -29,6 +30,7 @@ import {
   search,
   secret,
   sites,
+  storeProblem,
   toast,
   view
 } from "./state";
@@ -97,10 +99,7 @@ function AccountList() {
       >
         Add account
       </button>
-      {!ready.value && message.value === "" ? (
-        <p role="status">Loading accounts…</p>
-      ) : null}
-      {!ready.value && message.value !== "" ? (
+      {!ready.value && storeProblem.value !== "" ? (
         <button className="mui-text" type="button" onClick={retry}>
           Retry
         </button>
@@ -295,17 +294,31 @@ export function hostedView() {
         ) : (
           <AccountList />
         )}
-        {message.value === "" ? null : (
-          <p className="auth-message" role="status">
-            {message.value}
-          </p>
-        )}
-        {toast.value === "" ? null : (
-          <p className="auth-toast" role="status">
-            {toast.value}
-          </p>
-        )}
       </section>
+      <Snackbar
+        id="auth-store-problem"
+        open={() => storeProblem.value !== ""}
+        message={() => storeProblem.value}
+        autoHideDuration={8000}
+      />
+      <Snackbar
+        id="auth-message"
+        open={() => message.value !== ""}
+        message={() => message.value}
+        autoHideDuration={8000}
+        onClose={() => {
+          message.value = "";
+        }}
+      />
+      <Snackbar
+        id="auth-copied"
+        open={() => toast.value !== ""}
+        message={() => toast.value}
+        autoHideDuration={2000}
+        onClose={() => {
+          toast.value = "";
+        }}
+      />
     </main>
   );
 }

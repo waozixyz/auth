@@ -27,6 +27,8 @@ const exportLimit = 65535;
 export const view = signal("list");
 export const message = signal("");
 export const toast = signal("");
+/** Why the account records cannot be used now. Loading retries every second. */
+export const storeProblem = signal("");
 export const search = signal("");
 export const links = signal("");
 export const issuer = signal("");
@@ -75,7 +77,6 @@ let migration = "waiting";
 let migrateFile: DocumentWrite | undefined;
 let usageWrite: DocumentWrite | undefined;
 let pendingCopy = "";
-let toastUntil = 0;
 let importTicket = "";
 let checkedPicker = false;
 let lastRead = -1;
@@ -114,7 +115,7 @@ function reload(): void {
     typeof response.version !== "number" ||
     !Array.isArray(response.items)
   ) {
-    message.value = "Could not open the account records";
+    storeProblem.value = "Could not open the account records";
     ready.value = false;
     version = -1;
     return;
@@ -124,6 +125,9 @@ function reload(): void {
   version = response.version;
   hasAccounts.value = accounts.length !== 0;
   lastDraw = -1;
+  if (migration !== "error") {
+    storeProblem.value = "";
+  }
   if (migration === "done") {
     ready.value = true;
   }
@@ -178,7 +182,7 @@ function finishMigration(): void {
 
 function migrationFailed(): void {
   migration = "error";
-  message.value = "Could not migrate existing Auth accounts";
+  storeProblem.value = "Could not migrate existing Auth accounts";
 }
 
 function migrate(): void {
@@ -301,7 +305,6 @@ function copied(id: string): void {
     usageWrite === undefined
       ? "Copied; could not save usage history"
       : "Copied to clipboard";
-  toastUntil = timestamp + 2000;
   lastDraw = -1;
 }
 
@@ -353,9 +356,6 @@ export function frame(): void {
   }
   if (view.value === "list" && lastDraw !== now) {
     draw(now);
-  }
-  if (toast.value !== "" && timestamp >= toastUntil) {
-    toast.value = "";
   }
   if (!checkedPicker) {
     checkedPicker = true;
@@ -579,7 +579,7 @@ export function retry(): void {
   }
   version = -1;
   lastRead = -1;
-  message.value = "";
+  storeProblem.value = "";
 }
 
 export function save(): boolean {
@@ -750,7 +750,7 @@ export function commandLine(request: Record<string, unknown>): Outcome {
     return failure("Could not migrate existing Auth accounts");
   }
   if (migration !== "done" || version < 0 || job !== undefined) {
-    return message.value === "Could not open the account records"
+    return storeProblem.value === "Could not open the account records"
       ? failure("Could not open the account records")
       : pending;
   }
