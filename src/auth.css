@@ -16,6 +16,7 @@
 .auth-field {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 10px;
 }
 
@@ -36,6 +37,8 @@
   border-radius: 22px;
 }
 .auth-content input {
+  box-sizing: border-box;
+  width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--mui-divider);
   border-radius: 12px;

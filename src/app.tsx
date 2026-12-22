@@ -37,6 +37,7 @@ import {
 import "./auth.css";
 
 interface FieldProps {
+  id: string;
   label: string;
   hint?: string;
   value: string;
@@ -50,6 +51,7 @@ function Field(props: FieldProps) {
     <label className="auth-field">
       <span>{props.label}</span>
       <input
+        id={props.id}
         type={props.secure ? "password" : "text"}
         aria-label={props.label}
         placeholder={props.hint ?? ""}
@@ -157,6 +159,7 @@ function IdentityFields() {
   return (
     <div className="auth-fields">
       <Field
+        id="auth-service"
         label="Service"
         hint="Service, such as GitHub"
         limit={63}
@@ -167,6 +170,7 @@ function IdentityFields() {
         }}
       />
       <Field
+        id="auth-name"
         label="Account"
         hint="Account name or email"
         limit={127}
@@ -185,8 +189,9 @@ function AddAccount() {
     <div className="auth-fields">
       <h2>Add account</h2>
       <Field
+        id="auth-links"
         label="Links or export"
-        hint="Paste authenticator links or an export"
+        hint="Paste links or an export"
         limit={65535}
         secure={true}
         value={links.value}
@@ -217,6 +222,7 @@ function AddAccount() {
       <p>Or enter the secret key</p>
       <IdentityFields />
       <Field
+        id="auth-secret"
         label="Secret key"
         limit={255}
         secure={true}
@@ -248,6 +254,7 @@ function EditAccount() {
       <h2>Edit account</h2>
       <IdentityFields />
       <Field
+        id="auth-sites"
         label="Websites"
         hint="github.com"
         limit={255}
