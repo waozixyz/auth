@@ -481,11 +481,7 @@ function importText(text: string): void {
     return;
   }
   const count = plan.changes.length;
-  const report =
-    "Added " +
-    count +
-    (count === 1 ? " account" : " accounts") +
-    (plan.skipped > 0 ? ", skipped " + plan.skipped : "");
+  const report = imported(count, plan.known, plan.skipped);
   if (count === 0) {
     message.value = report;
   } else {
@@ -662,14 +658,20 @@ function write(items: RecordMutation[], done: Outcome, failed: Outcome): Outcome
   return pending;
 }
 
-function added(count: number, skipped: number): string {
-  return (
-    "Added " +
-    count +
-    (count === 1 ? " account" : " accounts") +
-    (skipped > 0 ? ", skipped " + skipped : "") +
-    "\n"
-  );
+function imported(count: number, known: number, skipped: number): string {
+  const accountCount = (n: number) => n + (n === 1 ? " account" : " accounts");
+  const there = known === 1 ? " was already there" : " were already there";
+  const parts: string[] = [];
+  if (count > 0 || known === 0) {
+    parts.push("Added " + accountCount(count));
+  }
+  if (known > 0) {
+    parts.push((count > 0 ? "" + known : accountCount(known)) + there);
+  }
+  if (skipped > 0) {
+    parts.push("skipped " + skipped);
+  }
+  return parts.join(", ");
 }
 
 function change(request: Record<string, unknown>, row: StoredAccount): Outcome {
@@ -768,12 +770,12 @@ export function commandLine(request: Record<string, unknown>): Outcome {
     const count = plan.changes.length;
     const status = count > 0 || plan.found > 0 ? 0 : 1;
     if (count === 0) {
-      return finished(added(0, plan.skipped), status);
+      return finished(imported(0, plan.known, plan.skipped) + "\n", status);
     }
     return write(
       plan.changes,
-      finished(added(count, plan.skipped), 0),
-      finished(added(0, plan.skipped + count), status)
+      finished(imported(count, plan.known, plan.skipped) + "\n", 0),
+      finished(imported(0, plan.known, plan.skipped + count) + "\n", status)
     );
   }
   const row = typeof request.id === "string" ? find(request.id) : undefined;

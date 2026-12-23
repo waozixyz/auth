@@ -60,6 +60,7 @@ export function recordFor(
 export interface ImportPlan {
   changes: RecordMutation[];
   found: number;
+  known: number;
   skipped: number;
   encrypted: boolean;
 }
@@ -71,11 +72,13 @@ export function planImport(text: string, accounts: StoredAccount[]): ImportPlan 
   for (let index = 0; index < accounts.length; index++) {
     known["key/" + accounts[index].value.secret] = true;
   }
+  let there = 0;
   let skipped = incoming.skipped;
   for (let index = 0; index < incoming.accounts.length; index++) {
     const next = incoming.accounts[index];
     const key = "key/" + next.secret;
     if (known[key]) {
+      there++;
       continue;
     }
     const record = recordFor(next);
@@ -89,6 +92,7 @@ export function planImport(text: string, accounts: StoredAccount[]): ImportPlan 
   return {
     changes,
     found: incoming.accounts.length,
+    known: there,
     skipped,
     encrypted: incoming.encrypted
   };
