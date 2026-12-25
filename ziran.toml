@@ -7,10 +7,10 @@ ui = true
 
 [dependencies]
 "ziran/app" = "3bdeacced203c5457c2e40cb97b7bf3c39714ae7"
-"ziran/json" = "677d0f77458faa6d0ba06f2d5987693d22ed2285"
-"ziran/mui" = "6f86264d498065bb2177d47c719372f0b1c2402f"
-"ziran/storage" = "8403b26fdbdbaef6afaeeed80edcdc1685370b1f"
-"ziran/text" = "a892758422024a31675632ff6cda9876719bf38a"
+"ziran/json" = "49983f0e0b4e1269c8f1939cbacc6f9d3b9d1463"
+"ziran/mui" = "d66ab02e73f43ee65b6be55fded7220850d0c56e"
+"ziran/storage" = "337b9ac3c40c2861db0054fa734e9c0c8f73eaf0"
+"ziran/text" = "c9e4dc846f76b61e54428ab8efa39a501cc40df9"
 
 [sources]
 "ziran/app" = "../../ziran/modules/app"
@@ -21,12 +21,14 @@ ui = true
 "ziran/host" = "../../ziran/modules/host"
 "ziran/i18n" = "../../ziran/modules/i18n"
 "ziran/icons" = "../../ziran/modules/icons"
+"ziran/image-folders" = "../../ziran/modules/image-folders"
 "ziran/json" = "../../ziran/modules/json"
 "ziran/math" = "../../ziran/modules/math"
 "ziran/mui" = "../../ziran/modules/mui"
 "ziran/react" = "../../ziran/modules/react"
 "ziran/rpc" = "../../ziran/modules/rpc"
 "ziran/scroll" = "../../ziran/modules/scroll"
+"ziran/sqlite" = "../../ziran/modules/sqlite"
 "ziran/storage" = "../../ziran/modules/storage"
 "ziran/text" = "../../ziran/modules/text"
 "ziran/theme" = "../../ziran/modules/theme"
