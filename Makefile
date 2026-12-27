@@ -1,4 +1,4 @@
-ZIRAN ?= ../../ziran/ziran
+ZIRAN ?= ../../ziran/ziran/ziran
 BUILD_DIR ?= $(CURDIR)/build
 
 .PHONY: all check
